@@ -66,7 +66,12 @@ function EditorialMenu({ currentPath, onNavigate }) {
             h('span', { className: 'editorial-menu-glyph', 'aria-hidden': true }, glyph), h('span', null, label)))));
 }
 
-function EditorialMasthead({ onMenuToggle, menuOpen, page }) {
+function CollectiveContentsLink() {
+    return h('a', { className: 'collective-contents-link', href: '/collective-nouns', 'data-public-link': true },
+        'Table of Contents', h('span', { className: 'collective-contents-hand', 'aria-hidden': true }, '☞︎'));
+}
+
+function EditorialMasthead({ onMenuToggle, menuOpen, page, collectiveCategory }) {
     const menu = onMenuToggle
         ? h('button', { type: 'button', className: 'hamburger-icon editorial-menu-toggle', 'data-landing-menu-toggle': true, onClick: onMenuToggle, 'aria-label': 'Open navigation menu', 'aria-expanded': menuOpen }, h(MenuIcon))
         : h('details', { className: 'editorial-native-menu' },
@@ -74,7 +79,7 @@ function EditorialMasthead({ onMenuToggle, menuOpen, page }) {
     return h('header', { className: 'editorial-masthead' }, menu,
         h('a', { className: 'editorial-wordmark', href: '/', 'data-public-link': true },
             h('img', { src: '/images/wordmage-logo.png', width: 30, height: 30, alt: '' }), 'WordMage'),
-        h('a', { className: 'editorial-browse', href: '/browse', 'data-public-link': true }, 'Browse ', h('span', { 'aria-hidden': true }, '↗')));
+        collectiveCategory ? h(CollectiveContentsLink) : h('a', { className: 'editorial-browse', href: '/browse', 'data-public-link': true }, 'Browse ', h('span', { 'aria-hidden': true }, '↗')));
 }
 
 function WordOrnament({ gothic }) {
@@ -164,4 +169,4 @@ function PublicContent({ page = '/', embedded = false, onMenuToggle, menuOpen, l
         !embedded ? h('footer', null, h('h2', null, 'Keep exploring'), h(PublicLinks)) : null);
 }
 
-export { PublicContent, PublicLinks, WordCards, EditorialMenu, EditorialMasthead };
+export { PublicContent, PublicLinks, WordCards, EditorialMenu, EditorialMasthead, CollectiveContentsLink };

@@ -355,7 +355,7 @@ body .App .site-masthead a.site-browse-link { display: inline-flex; align-items:
 }
 .collective-list > li { display: flex; align-items: baseline; gap: 6px; padding: 7px 0; color: #304c3d; }
 .collective-list .word-favorite-toggle { flex-shrink: 0; align-self: flex-start; margin-top: -4px; color: #304c3d; }
-.collective-list .word-item-word { min-width: 0; }
+.collective-list .word-item-word { min-width: 0; font-size: 20px; }
 .editorial-collective .word-favorite-toggle:hover { background: #e5ece4; }
 .editorial-collective .word-favorite-toggle:focus-visible { outline-color: #557463; }
 
@@ -417,7 +417,50 @@ body .App .site-masthead a.site-browse-link { display: inline-flex; align-items:
 .collective-category h3 a { color: inherit; text-decoration: none; }
 .collective-category h3 a:hover { text-decoration: underline; }
 .collective-category-intro { max-width: 1140px; margin: 0 auto; padding: 40px 32px 0; }
-.collective-category-intro a { color: #405249; }
+:is(.site-masthead, .editorial-masthead) a.collective-contents-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    justify-self: end;
+    min-height: 44px;
+    box-sizing: border-box;
+    color: #f6f0e5;
+    font: italic 400 14px/1.4 'Libre Baskerville', Baskerville, Georgia, serif;
+    text-align: center;
+    text-decoration: none;
+}
+.collective-contents-hand {
+    color: #dfbc7a;
+    font: 400 19px/1 'Apple Symbols', 'Segoe UI Symbol', Georgia, serif;
+}
+:is(.site-masthead, .editorial-masthead) a.collective-contents-link:hover {
+    color: #dfbc7a;
+    text-decoration: none;
+}
+a.collective-contents-link:focus-visible {
+    outline: 2px solid #dfbc7a;
+    outline-offset: 2px;
+}
+@media (max-width: 540px) {
+    :is(.site-masthead-inner, .editorial-masthead):has(.collective-contents-link) {
+        grid-template-columns: auto 1fr auto;
+        gap: 4px;
+    }
+    :is(.site-masthead, .editorial-masthead) a.collective-contents-link {
+        font-size: 12px;
+    }
+    :is(.site-masthead-inner, .editorial-masthead):has(.collective-contents-link)
+    :is(.site-wordmark, .editorial-wordmark) {
+        justify-self: center;
+        font-size: clamp(17px, 5vw, 23px);
+    }
+}
+.collective-category-intro > p {
+    font-family: 'Libre Baskerville', Baskerville, Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+}
 .editorial-collective .collective-category-intro h1 { font: 400 clamp(32px, 4vw, 50px)/1.15 Georgia, serif; margin: 24px 0 0; color: #304c3d; }
 @media (max-width: 760px) { .collective-category-intro { padding: 28px 20px 0; } }
 
@@ -445,6 +488,25 @@ body .App .site-masthead a.site-browse-link { display: inline-flex; align-items:
     white-space: nowrap;
 }
 .collective-category-page .editorial-collection { padding-top: 24px; }
+.collective-category-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(75%, 480px);
+    margin: 0 auto 24px;
+    color: #a88d5d;
+    font: 400 20px/1 Georgia, serif;
+}
+.collective-category-divider::before,
+.collective-category-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, #b59b69);
+}
+.collective-category-divider::after {
+    background: linear-gradient(to left, transparent, #b59b69);
+}
 .collective-category-page .collective-category { margin-top: 0; }
 .collective-category-intro .collective-category-image { margin-top: 24px; }
 
@@ -482,7 +544,7 @@ body .App .site-masthead a.site-browse-link { display: inline-flex; align-items:
     .collective-category-page .collective-list {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        column-gap: 32px;
+        gap: 7px 32px;
         align-items: start;
     }
 }
@@ -494,6 +556,19 @@ body .App .site-masthead a.site-browse-link { display: inline-flex; align-items:
 .collective-expression-image[hidden] { display: none; }
 
 .collective-list > li.collective-subject-group { display: block; }
+
+@media (width < 900px) {
+    .collective-subject-group + .collective-subject-group::before {
+        content: "";
+        display: block;
+        width: 100px;
+        max-width: 50%;
+        height: 1px;
+        margin: 7px auto 19px;
+        background: linear-gradient(to right, transparent, #b59b69, transparent);
+    }
+}
+
 .collective-expression { display: flex; align-items: baseline; }
 .collective-expression + .collective-expression { margin-top: 5px; }
 .collective-also { font: italic 400 13px/1.45 'Libre Baskerville', Baskerville, Georgia, serif; color: #59665e; }

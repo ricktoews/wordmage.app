@@ -54,11 +54,15 @@ test('category headings link to dedicated pages with only their own expressions'
     const overview = render(<CollectiveLanding appHeader />);
     expect(screen.getByRole('link', { name: 'Birds of a Feather' })).toHaveAttribute('href', '/collective-nouns/birds');
     overview.unmount();
-    const category = render(<CollectiveLanding appHeader categorySlug="birds" />);
+    const category = render(<CollectiveLanding categorySlug="birds" />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Birds of a Feather');
     expect(document.querySelectorAll('.collective-category')).toHaveLength(1);
     expect(document.querySelectorAll('.collective-list > li')).toHaveLength(groupCollectivesBySubject(collectives.filter(item => item.categoryId === 1)).length);
-    expect(screen.getByRole('link', { name: /All collective nouns/ })).toHaveAttribute('href', '/collective-nouns');
+    const contents = screen.getByRole('link', { name: 'Table of Contents' });
+    expect(contents).toHaveAttribute('href', '/collective-nouns');
+    expect(contents.closest('.editorial-masthead')).toBeInTheDocument();
+    expect(contents).toHaveTextContent('☞');
+    expect(screen.queryByRole('link', { name: 'Browse', exact: true })?.closest('.editorial-masthead')).toBeFalsy();
     category.unmount();
     render(<CollectiveLanding appHeader categorySlug="nonexistent" />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('This page has wandered off');

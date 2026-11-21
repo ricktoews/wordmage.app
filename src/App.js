@@ -1,6 +1,6 @@
 import { ALBUM_THEMES, REMOVED_THEMES } from './utils/themes';
 import { useEffect, useState, useRef, useContext, useMemo, useCallback } from 'react';
-import { Switch, Route, Redirect, withRouter } from 'react-router-dom';
+import { Switch, Route, Redirect, matchPath, withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     faRandom,
@@ -40,6 +40,7 @@ import UnscrambleGame from './components/UnscrambleGame';
 import BrowseWords from './components/BrowseWords';
 import PageMetadata from './components/PageMetadata';
 import CollectivePage from './public-content/CollectivePage';
+import { CollectiveContentsLink } from './public-content/PublicContent.mjs';
 import LandingPage from './public-content/LandingPage';
 import HeaderMock from './mock/HeaderMock';
 import { PublicContent } from './public-content/PublicContent';
@@ -86,6 +87,9 @@ const getAlbumThemeFromStorage = () => {
 };
 
 function App(props) {
+    const isCollectiveCategory = matchPath(props.location.pathname, {
+        path: '/collective-nouns/:categorySlug', exact: true
+    });
     const isEditorialLanding = ['/rare-words', '/gothic-vocabulary', '/collective-nouns'].includes(props.location.pathname.replace(/\/+$/, '')) || props.location.pathname.startsWith('/collective-nouns/');
     const [aiExplainWord, setAiExplainWord] = useState(null);
     const [showAppSharePopup, setShowAppSharePopup] = useState(false);
@@ -453,7 +457,7 @@ function App(props) {
                         <span>WordMage</span>
                     </a>
                 <div className="header-right">
-                    {isEditorialLanding ? (
+                    {isCollectiveCategory ? <CollectiveContentsLink /> : isEditorialLanding ? (
                         <a href="/browse" data-public-link className="site-browse-link">Browse <span aria-hidden="true">↗</span></a>
                     ) : !authUser ? (
                         <button className="header-login-btn" onClick={navToLogin} title="Log In">

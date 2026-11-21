@@ -70,10 +70,9 @@ function CollectiveLanding({ appHeader = false, collection, loadError = '', cate
     const categoryClass = category ? ` collective-category-page${category.slug === 'birds' ? ' collective-category-birds' : ''}` : '';
 
     return h('div', { className: `editorial-landing editorial-collective${categoryClass}`, style: { '--collective-sticky-top': appHeader ? '50px' : '64px' } },
-        !appHeader ? h(EditorialMasthead, { page: '/collective-nouns' }) : null,
+        !appHeader ? h(EditorialMasthead, { page: '/collective-nouns', collectiveCategory: Boolean(category) }) : null,
         h('main', null,
             category ? h('header', { className: 'collective-category-intro' },
-                h('a', { href: '/collective-nouns', 'data-public-link': true }, '← All collective nouns'),
                 h('h1', { className: category.imagePath ? 'collective-accessible-title' : undefined }, category.name),
                 category.imagePath ? h('img', { className: 'collective-category-image', src: category.imagePath, alt: '', decoding: 'async' }) : null,
                 category.description ? h('p', null, category.description) : null) :
@@ -84,6 +83,7 @@ function CollectiveLanding({ appHeader = false, collection, loadError = '', cate
                         h('p', { className: 'editorial-hero-description' }, data.intro)),
                     h('div', { className: 'editorial-feature', 'aria-hidden': true }, h(CollectiveOrnament)))),
             h('section', { className: 'editorial-collection', id: 'collection', 'aria-labelledby': category ? undefined : 'collection-title', 'aria-label': category ? 'Category collection' : undefined },
+                category ? h('div', { className: 'collective-category-divider', 'aria-hidden': true }, '❦') : null,
                 !category ? h('div', { className: 'editorial-collection-header' }, h('div', { className: 'editorial-section-heading' },
                     h('p', { className: 'editorial-eyebrow' }, 'Creatures, people, and things'),
                     h('h2', { id: 'collection-title' }, category ? 'Explore the expressions' : data.collectionTitle), !category ? h('p', null, data.collectionIntro) : null)) : null,
