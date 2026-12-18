@@ -1,30 +1,29 @@
 import { ALBUM_THEMES } from '../utils/themes';
-import ReactDOM from 'react-dom';
-import { useEffect, useState, useContext } from 'react';
+import { useEffect, useRef, useState, useContext } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRandom } from '@fortawesome/free-solid-svg-icons';
 import { WordMageContext } from '../WordMageContext';
 import WordScroller from './WordScroller';
-import WordsInterface from '../utils/words-interface';
-import { getWordsPage } from '../utils/api';
-import Popup from './Popup';
+import { getOrderedWords, getWordsPage } from '../utils/api';
 
-const INFINITE_SCROLLING_ON = 'list-loading-container';
-const INFINITE_SCROLLING_OFF = 'hide-section';
-const listLength = 20;
 const listIncrement = 30;
 
 
 function BrowseWords(props) {
+	// Only the ordered dictionary is shared across navigation entries.
+	const orderedWords = useRef(null);
+	return <BrowseList key={props.location.key || props.location.pathname} {...props} orderedWords={orderedWords} />;
+}
+
+function BrowseList(props) {
 	const { contextValue, setContextValue } = useContext(WordMageContext);
 
 	const [wordObjList, setWordObjList] = useState([]);
-	const [startingLetters, setStartingLetters] = useState(props.match.params.start || 'a');
-	const [hasMore, setHasMore] = useState(true);
+	const startingLetters = props.match.params.start || 'a';
+	const [hasMore, setHasMore] = useState(false);
 	const [nextCursor, setNextCursor] = useState(null);
-	const [isLoading, setIsLoading] = useState(false);
-	const [browseMode, setBrowseMode] = useState('api');
+	const [isLoading, setIsLoading] = useState(true);
 	const [albumTheme, setAlbumTheme] = useState(() => {
 		if (typeof window === 'undefined') {
 			return 'classic';
@@ -34,19 +33,47 @@ function BrowseWords(props) {
 		return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
 	});
 
-	// Load initial page or new starting point
-	const loadInitialPage = async (startsWith = 'a') => {
-		setIsLoading(true);
-		try {
-			const response = await getWordsPage({ starts_with: startsWith });
+	const { orderedWords } = props;
+	const [earlier, setEarlier] = useState(null);
+	const generation = useRef(0);
+
+	// The page endpoint only supports forward cursors. Reuse the server's
+	// alphabetical order so accents and punctuation sort the same in both directions.
+	useEffect(() => {
+		const request = ++generation.current;
+		const current = () => request === generation.current;
+		window.scrollTo(0, 0);
+		getWordsPage({ starts_with: startingLetters }).then(response => {
+			if (!current()) return;
+			window.scrollTo(0, 0);
 			setWordObjList(response.words);
 			setHasMore(response.has_more);
 			setNextCursor(response.next_cursor);
-		} catch (error) {
-			console.error('Error loading words page:', error);
-		} finally {
-			setIsLoading(false);
-		}
+			if (!startingLetters || startingLetters === 'a') return;
+			const first = response.words[0];
+			if (!orderedWords.current) {
+				orderedWords.current = getOrderedWords().catch(error => {
+					orderedWords.current = null;
+					throw error;
+				});
+			}
+			orderedWords.current.then(words => {
+				if (!current()) return;
+				const end = first ? words.findIndex(item => String(item.id) === String(first.id)) : words.length;
+				if (end <= 0) return;
+				const start = Math.max(0, end - listIncrement);
+				setEarlier({ words, start, end });
+			}).catch(error => console.error('Error loading earlier words:', error));
+		}).catch(error => console.error('Error loading words page:', error))
+			.finally(() => { if (current()) setIsLoading(false); });
+		return () => { generation.current++; };
+	}, [startingLetters, orderedWords]);
+
+	const loadPrevious = () => {
+		setEarlier(range => ({
+			...range,
+			start: Math.max(0, range.start - listIncrement),
+		}));
 	};
 
 	// Load more words for pagination
@@ -58,12 +85,13 @@ function BrowseWords(props) {
 		}
 
 		setIsLoading(true);
-		console.log('Loading more words from cursor:', nextCursor);
+		const request = generation.current;
 		try {
 			const response = await getWordsPage({
 				starts_with: startingLetters,
 				after_word: nextCursor
 			});
+			if (request !== generation.current) return;
 			console.log('Received', response.words.length, 'more words. has_more:', response.has_more);
 			setWordObjList(prev => [...prev, ...response.words]);
 			setHasMore(response.has_more);
@@ -71,7 +99,7 @@ function BrowseWords(props) {
 		} catch (error) {
 			console.error('Error loading more words:', error);
 		} finally {
-			setIsLoading(false);
+			if (request === generation.current) setIsLoading(false);
 		}
 	};
 
@@ -110,30 +138,21 @@ function BrowseWords(props) {
 		};
 	}, []);
 
-	// Load initial page when component mounts or starting letters change
-	useEffect(() => {
-		if (browseMode === 'api') {
-			loadInitialPage(startingLetters);
-		}
-	}, [startingLetters, browseMode]);
-
-	var partialWordTimer;
+	const partialWordTimer = useRef(null);
+	useEffect(() => () => clearTimeout(partialWordTimer.current), []);
 	const handlePartialWord = e => {
 		var el = e.target;
 		var partial = el.value.toLowerCase();
-		if (partialWordTimer) {
-			clearTimeout(partialWordTimer);
-		}
-		partialWordTimer = setTimeout(() => {
+		clearTimeout(partialWordTimer.current);
+		partialWordTimer.current = setTimeout(() => {
 			window.scrollTo(0, 0);
-			setBrowseMode('api');
-			setStartingLetters(partial);
 			props.history.push('/browse/' + partial);
 			el.blur();
 		}, 2500);
 	};
 
 	const handleRandomJump = () => {
+		clearTimeout(partialWordTimer.current);
 		// Generate a random 5-letter string
 		const letters = 'abcdefghijklmnopqrstuvwxyz';
 		let randomString = '';
@@ -142,8 +161,6 @@ function BrowseWords(props) {
 		}
 
 		window.scrollTo(0, 0);
-		setBrowseMode('api');
-		setStartingLetters(randomString);
 		props.history.push('/browse/' + randomString);
 	}
 
@@ -162,11 +179,13 @@ function BrowseWords(props) {
 
 			</div>
 			<WordScroller
-				pool={wordObjList}
+				pool={earlier ? earlier.words.slice(earlier.start, earlier.end).concat(wordObjList) : wordObjList}
+				earlierCount={earlier ? earlier.end - earlier.start : 0}
 				startingNdx={0}
 				listType={'browse'}
 				onAIExplain={props.onAIExplain}
 				hasMore={hasMore}
+				onLoadPrevious={earlier?.start > 0 ? loadPrevious : undefined}
 				onLoadMore={loadMoreWords}
 				isLoading={isLoading}
 			/>

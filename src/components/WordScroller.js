@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { withRouter } from 'react-router-dom';
 import WordsInterface from '../utils/words-interface';
 import WordEntry from './WordEntry';
@@ -87,6 +87,37 @@ function WordScroller(props) {
 		loadedCountRef.current = startingIndex + nextItems.length;
 	}
 
+	const topRef = useRef(null);
+	const previousCount = useRef(0);
+	const items = props.hasMore === undefined ? visibleItems : props.pool.map(wordItem => ({
+		key: wordItem.id ?? wordItem.word,
+		wordItem,
+	}));
+
+	useLayoutEffect(() => {
+		if (props.listType !== 'browse') return;
+		// A cached jump can render the landing page and its preceding rows together.
+		const index = props.earlierCount - previousCount.current;
+		previousCount.current = props.earlierCount;
+		if (index > 0) {
+			// Preserve the visible position even when definitions have different heights.
+			const rows = scrollerRef.current.children;
+			window.scrollBy(0, rows[index + 1].offsetTop - rows[1].offsetTop);
+		}
+	}, [props.earlierCount, props.listType]);
+
+	useEffect(() => {
+		if (!props.onLoadPrevious) return;
+		const observer = new IntersectionObserver(entries => {
+			if (entries.some(entry => entry.isIntersecting)) {
+				observer.disconnect();
+				props.onLoadPrevious();
+			}
+		}, { rootMargin: '800px 0px 0px 0px' });
+		observer.observe(topRef.current);
+		return () => observer.disconnect();
+	}, [props.onLoadPrevious]);
+
 	const myObserverCallback = (entries) => {
 		entries.forEach((entry) => {
 			if (entry.isIntersecting) {
@@ -123,13 +154,6 @@ function WordScroller(props) {
 			} else {
 				populateScroller(true);
 			}
-		} else {
-			// API pagination mode - just display all items from pool
-			console.log('API mode: displaying', props.pool.length, 'items, hasMore:', props.hasMore);
-			setVisibleItems(props.pool.map((wordItem, index) => ({
-				key: `word-${index}-${wordItem.word || index}`,
-				wordItem,
-			})));
 		}
 	}, [props.pool, props.startingNdx]);
 
@@ -169,9 +193,11 @@ function WordScroller(props) {
 
 			<div
 				className="word-list-scroller"
+				style={props.listType === 'browse' ? { overflowAnchor: 'none' } : undefined}
 				ref={scrollerRef}
 			>
-				{visibleItems.map(({ key, wordItem }) => (
+				{props.listType === 'browse' && <div ref={topRef} aria-hidden="true" />}
+				{items.map(({ key, wordItem }) => (
 					<div key={key} className={`word-item-container ${props.wordContainerClassName?.(wordItem) || ''}`}>
 						{props.renderWordMetadata && props.renderWordMetadata(wordItem)}
 						<WordEntry

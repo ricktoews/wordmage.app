@@ -109,3 +109,9 @@ export async function getCollectiveNouns() {
     if (!response.ok) throw new Error(`Unable to load collective nouns (${response.status})`);
     return response.json();
 }
+
+export async function getOrderedWords() {
+	const response = await authFetch(`${base}/get-words`);
+	if (!response.ok) throw new Error('Could not load earlier words');
+	return (await response.json()).wordPool;
+}
