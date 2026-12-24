@@ -18,7 +18,6 @@ migrateRemovedTheme();
 		// Public reference pages remain usable when the workspace API is unavailable.
 		console.error('Unable to initialize the workspace:', error);
 	}
-	//	await WordsInterface.initializeWordPool();
 
 	// Use createRoot instead of ReactDOM.render
 	const root = createRoot(document.getElementById('root'));

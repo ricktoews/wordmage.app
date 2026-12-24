@@ -1,18 +1,14 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FacebookShareButton, FacebookIcon } from "react-share";
 import { TwitterShareButton, XIcon } from "react-share";
 
-import WordsInterface from '../utils/words-interface';
 import PopupHeader from './Popup-Header';
 
 function WordShare(props) {
     const [wordObj, setWordObj] = useState(null);
-    var word = '', def = '', source = '', spotlight = true, originalDef = '';
 
     useEffect(() => {
-        // get word from custom list, from active list.
-        //const obj = WordsInterface.getWordObjById(props.wordId);
         setWordObj(props.shareWord)
     }, [props.shareWord])
 

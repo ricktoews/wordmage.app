@@ -111,10 +111,6 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Cardo&family=Cinzel:wght@400;700&family=Cormorant+Garamond:wght@400;700&family=EB+Garamond:wght@400;700&family=Lato:wght@300;400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@400;700&family=Roboto+Condensed:wght@400;700&family=Roboto:ital,wght@0,100;0,300;1,100;1,300&display=swap');
 
-//$word-form-background: #5887AA;
-$word-form-background: #fff;
-$word-form-heading: #666;
-$word-form-heading-size: 16pt;
 
 $site-green: #008800;
 $site-red: #de3c4b;
@@ -135,21 +131,6 @@ $font-family: Roboto;
 $lovable-font: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", Segoe UI Symbol, "Noto Color Emoji";
 $lovable-word-size: 18px;
 $lovable-def-size: 14px;
-
-.add-button-container {
-	position: fixed;
-	bottom: 2px;
-	z-index: 100;
-}
-
-.add-word-icon-container {
-	position: fixed;
-	display: flex;
-	width: 100%;
-	justify-content: center;
-	bottom: 2px;
-	z-index: 100;
-}
 
 .popup-container {
 	backdrop-filter: blur(2px);
@@ -660,10 +641,6 @@ $lovable-def-size: 14px;
 	}
 }
 
-.popup .popup-word-form {
-	width: 100%;
-}
-
 .popup-container .popup.claim-albums-popup {
 	.popup-header {
 		font-size: 17px;
@@ -859,8 +836,6 @@ $word-delete-button-border: 1px solid rgb(255, 255, 255);
 $word-edit-button-border: 1px solid rgb(255, 255, 255);
 $button-orange: rgb(255, 153, 0);
 $button-background-another: $button-purple;
-$btn-add-background: $button-purple;
-$learning-word-background: $experimental-green;
 
 $header-background-color: rgb(0, 0, 0);
 
@@ -984,20 +959,8 @@ body {
 	max-height: 32px;
 }
 
-.badge-add {
-	min-height: 40px;
-	font-size: 14pt;
-	background-color: $btn-add-background;
-	color: #fff;
-
-}
-
 .badge-delete {
 	background: $word-delete-button;
-}
-
-.badge-edit {
-	background: #09f;
 }
 
 .badge {
@@ -1029,11 +992,6 @@ body {
 
 .badge-ok i {
 	color: #0f0;
-}
-
-.badge-edit {
-	background: $word-control-button-color;
-	color: $word-control-label-color;
 }
 
 .badge-learn-filter-off {
@@ -4637,22 +4595,6 @@ input[type="checkbox"] {
 		text-align: center;
 		font-weight: bold;
 	}
-}
-
-.my-words {
-	column-count: 2;
-}
-
-.my-words>.my-word {
-	padding: 5px 12px;
-	background-color: $learning-word-background;
-	color: white;
-	font-family: futura;
-	font-size: 14pt;
-	border-radius: 20px;
-	margin: 5px;
-	display: inline-block;
-	width: 100%;
 }
 
 .clicked-word-container {

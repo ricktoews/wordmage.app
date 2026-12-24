@@ -236,7 +236,6 @@ body .App .site-masthead a.site-wordmark:is(:hover, :active, :visited, :focus) {
 .site-bottom-nav a:focus-visible, .site-bottom-nav button:focus-visible, .site-masthead a:focus-visible, .site-masthead button:focus-visible { outline: 2px solid #ad8747; outline-offset: 2px; }
 .workspace-layout .app-page-content { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 .workspace-layout :is(.browse-container, .word-list-page-container, .train-list-container, .unscramble-container, .plain-content, .login-content, .assistant-link) { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
-.workspace-layout :is(.add-button-container, .add-word-icon-container) { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
 html { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 540px) {
     .site-masthead-inner { padding: 0 12px; }

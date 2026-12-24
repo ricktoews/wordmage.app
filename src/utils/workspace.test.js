@@ -4,7 +4,7 @@ import { authFetch } from './auth';
 jest.mock('./auth', () => ({
     authFetch: jest.fn(), persistTokenFromResponse: jest.fn(), removeAnonymousToken: jest.fn()
 }));
-jest.mock('./words-interface', () => ({ initializeCustom: jest.fn(), setFavoriteWords: jest.fn() }));
+jest.mock('./words-interface', () => ({ setAlbumIds: jest.fn(), setFavoriteWords: jest.fn() }));
 
 beforeEach(() => {
     localStorage.clear();

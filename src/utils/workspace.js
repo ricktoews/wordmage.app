@@ -9,7 +9,7 @@ const PENDING_ALBUM_CLAIM_KEY = 'wordmage.pendingAlbumClaim';
 
 async function loadUserWorkspace(userId, { entryPath } = {}) {
 	if (!userId) {
-		WordsInterface.initializeCustom({});
+		WordsInterface.setAlbumIds({});
 		WordsInterface.setFavoriteWords([]);
 		return {};
 	}
@@ -22,7 +22,7 @@ async function loadUserWorkspace(userId, { entryPath } = {}) {
 	});
 	const data = await response.json();
 	const albumIds = data?.album_ids || {};
-	WordsInterface.initializeCustom(albumIds);
+	WordsInterface.setAlbumIds(albumIds);
 
 	const favoritesAlbumId = albumIds.Favorites;
 	if (favoritesAlbumId) {

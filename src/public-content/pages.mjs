@@ -83,7 +83,7 @@ const appRoutes = [
     '/mock', '/albums', '/albums/:id', '/shared/albums/:token', '/history', '/new-words',
     '/inbox', '/connect-assistant', '/settings', '/login', '/register',
     '/what-to-train', '/training-room', '/unscramble', '/unscramble/:word',
-    '/unscramble/:word/:def', '/browse/:start'
+    '/browse/:start'
 ];
 
 function pageForPath(pathname) {

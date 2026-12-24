@@ -3,7 +3,6 @@ import React, { useCallback, useContext, useEffect, useRef, useState } from 'rea
 import { useHistory } from 'react-router-dom';
 import { WordMageContext } from './WordMageContext';
 import { GOOGLE_CONFIG, CONFIG } from './config';
-import WordsInterface from './utils/words-interface';
 import { persistTokenFromResponse } from './utils/auth';
 import {
     claimAnonymousAlbums,
@@ -187,8 +186,7 @@ function Login() {
     // If redirected back from the server-side Google auth flow, the
     // Netlify function adds a `google_user` fragment containing a
     // base64-encoded JSON payload and ID token. Parse it,
-    // persist profile identifiers, send the Google ID token to `/login`
-    // to retrieve custom data, initialize it, then
+    // persist profile identifiers, send the Google ID token to `/login`, then
     // navigate to settings.
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -221,7 +219,6 @@ function Login() {
                     } catch (e) { }
                     try { if (typeof setAuthUser === 'function') setAuthUser(user); } catch (e) { }
 
-                    // Fetch custom data from backend (same as Profile.js)
                     try {
                         const resp = await fetch(`${CONFIG.domain}/login`, {
                             method: 'POST',
@@ -242,16 +239,8 @@ function Login() {
                             }
                             return;
                         }
-                        if (data.custom) {
-                            try {
-                                WordsInterface.initializeCustom(JSON.parse(data.custom));
-                            } catch (err) {
-                                // if backend already returned parsed object
-                                try { WordsInterface.initializeCustom(data.custom); } catch (e) { console.error('Failed to initialize custom data', e); }
-                            }
-                        }
                     } catch (err) {
-                        console.error('Failed to load customizations after Google sign-in', err);
+                        console.error('Failed to complete Google sign-in', err);
                     }
 
                     // Remove the query param and navigate to profile
@@ -298,7 +287,6 @@ function Login() {
                     } catch (e) { }
                     try { if (typeof setAuthUser === 'function') setAuthUser(user); } catch (e) { }
 
-                    // Fetch custom data from backend if email is available
                     if (decoded.email) {
                         try {
                             const resp = await fetch(`${CONFIG.domain}/login`, {
@@ -316,16 +304,8 @@ function Login() {
                                 }
                                 return;
                             }
-                            if (data.custom) {
-                                try {
-                                    WordsInterface.initializeCustom(JSON.parse(data.custom));
-                                } catch (err) {
-                                    // if backend already returned parsed object
-                                    try { WordsInterface.initializeCustom(data.custom); } catch (e) { console.error('Failed to initialize custom data', e); }
-                                }
-                            }
                         } catch (err) {
-                            console.error('Failed to load customizations after Facebook sign-in', err);
+                            console.error('Failed to complete Facebook sign-in', err);
                         }
                     }
 
@@ -373,22 +353,6 @@ function Login() {
         return () => { cancelled = true; };
     }, [setAuthUser]);
 
-    const getMyWords = () => {
-        var tmpCustom = WordsInterface.getCustom();
-        var liked = tmpCustom.filter(item => item.learn).sort((a, b) => a.word < b.word ? -1 : 1);
-        return liked;
-    };
-
-    const setCustomData = custom => {
-        try {
-            var user_custom = typeof custom === 'string' ? JSON.parse(custom) : custom;
-            WordsInterface.initializeCustom(user_custom);
-        } catch (err) {
-            console.error('Failed to parse/initialize custom data', err);
-        }
-    };
-
-
     const handleCredentialResponse = (response) => {
         if (!response || !response.credential) {
             console.warn('No credential returned');
@@ -413,8 +377,6 @@ function Login() {
         } catch (e) {
             console.warn('Could not persist authUser', e);
         }
-        // Attempt to load the user's customizations from the server
-        // by calling the same login endpoint used for email/password logins.
         // Send only the Google ID token so the backend can verify identity.
         (async () => {
             try {
@@ -428,21 +390,9 @@ function Login() {
                     })
                 });
                 const data = await resp.json();
-                const didPrompt = await maybePromptToClaimAnonymousAlbums({ data, redirectPath: '/' });
-                if (data.user_id) {
-                    if (didPrompt) {
-                        return;
-                    }
-                    return;
-                }
-                if (data.custom) {
-                    setCustomData(data.custom);
-                    console.log('Signed in with Google — customizations loaded');
-                } else {
-                    console.log('Signed in with Google');
-                }
+                await maybePromptToClaimAnonymousAlbums({ data, redirectPath: '/' });
             } catch (err) {
-                console.error('Failed to load customizations after Google sign-in', err);
+                console.error('Failed to complete Google sign-in', err);
             }
         })();
         if (typeof setAuthUser === 'function') setAuthUser(user);

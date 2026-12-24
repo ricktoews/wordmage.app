@@ -7,6 +7,7 @@ import RefreshIcon from './icons/RefreshIcon';
 import WordsInterface from '../utils/words-interface';
 import { CONFIG } from '../config';
 import { authFetch } from '../utils/auth';
+import { getWordsPage } from '../utils/api';
 import Scramble from './Scramble';
 
 function pickRandom(pool) {
@@ -36,17 +37,10 @@ function UnscrambleGame(props) {
         solved: false
     });
 
-    // Check state for selected scrambled word.
-    const state = props.location.state;
-    // Check for word passed via URL.
-    const likedWord = props.match?.params?.word;
 
-    const getInitialItem = () => {
-        if (likedWord) return WordsInterface.getWordObjByWord(likedWord);
-        if (state?.wordObj) return state.wordObj;
-        return { word: '', def: '' }; // will be set after fetch
-    };
-    const [item, setItem] = useState(getInitialItem);
+    const sharedWord = props.match.params.word;
+    const selectedWord = props.location.state?.wordObj;
+    const [item, setItem] = useState(null);
 
     const resetAttemptForItem = (nextItem) => {
         attemptRef.current = {
@@ -109,16 +103,37 @@ function UnscrambleGame(props) {
     };
 
     useEffect(() => {
-        if (props.match.params.word && props.match.params.def) {
-            let { word, def } = props.match.params;
-            WordsInterface.saveCustomWord(-1, word, def);
-            props.history.push('/favorites');
+
+        let cancelled = false;
+        setItem(null);
+        poolRef.current = [];
+        setFavoritesPool([]);
+        if (sharedWord) {
+            setIntroMessage('Loading word…');
+            getWordsPage({ starts_with: sharedWord, limit: 1 })
+                .then(data => {
+                    if (cancelled) return;
+                    if (!Array.isArray(data.words)) throw new Error('Invalid word response');
+                    const match = data.words[0];
+                    // Browse returns the next alphabetical entry for missing words.
+                    if (match?.word?.toLowerCase() !== sharedWord.toLowerCase()) {
+                        setIntroMessage('This word is unavailable.');
+                        return;
+                    }
+                    setItem(match);
+                })
+                .catch(() => {
+                    if (!cancelled) setIntroMessage('Could not load this word. Please try again.');
+                });
+            return () => { cancelled = true; };
+        }
+        if (selectedWord) {
+            setItem(selectedWord);
             return;
         }
-        // If a specific word was provided, no need to fetch pool.
-        if (likedWord || state?.wordObj) return;
 
         // Fetch Favorites album words.
+        setIntroMessage('Loading Favorites…');
         const albumIds = WordsInterface.getAlbumIds();
         const favoritesId = albumIds?.Favorites;
         if (!favoritesId) {
@@ -128,6 +143,7 @@ function UnscrambleGame(props) {
         authFetch(`${CONFIG.domain}/albums/${favoritesId}/unscramble-queue`)
             .then(res => res.json())
             .then(data => {
+                if (cancelled) return;
                 const words = Array.isArray(data) ? data : (data.words || []);
                 poolRef.current = words;
                 setFavoritesPool(words);
@@ -140,9 +156,10 @@ function UnscrambleGame(props) {
                 }
             })
             .catch(() => {
-                setIntroMessage('Could not load Favorites. Please try again.');
+                if (!cancelled) setIntroMessage('Could not load Favorites. Please try again.');
             });
-    }, []);
+        return () => { cancelled = true; };
+    }, [sharedWord, selectedWord]);
 
     useEffect(() => {
         if (!item?.word) {
@@ -185,14 +202,14 @@ function UnscrambleGame(props) {
 
     return (
         <div className="unscramble-container">
-            {item.word > '' ? (
+            {item?.word ? (
                 <div className="unscramble-wrapper">
                     <div className="unscramble-toolbar">
                         <div className="unscramble-toolbar-title">Unscramble</div>
                         <div className="unscramble-toolbar-buttons">
                             <RefreshIcon onClick={handleRefresh} />
                             <button className="badge" onClick={handleHint} title="Hint"><FontAwesomeIcon icon={faLightbulb} /></button>
-                            <button className="badge" onClick={handleAnother} title="Another"><FontAwesomeIcon icon={faForward} /></button>
+                            {favoritesPool.length > 0 && <button className="badge" onClick={handleAnother} title="Another"><FontAwesomeIcon icon={faForward} /></button>}
                         </div>
                     </div>
 

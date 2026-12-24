@@ -2,13 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEnvelope, faLock } from '@fortawesome/free-solid-svg-icons';
-import DataSource from './utils/data-source';
-import WordsInterface from './utils/words-interface';
 import { CONFIG } from './config';
 import { persistTokenFromResponse } from './utils/auth';
 import { loadUserWorkspace } from './utils/workspace';
 
-const userLocalData = DataSource.retrieveUserLocalData();
 
 function Register(props) {
 
@@ -16,7 +13,6 @@ function Register(props) {
     const [password, setPassword] = useState('');
     const [passwordConf, setPasswordConf] = useState('');
     const [profileUser, setProfileUser] = useState({});
-    const [custom, setCustom] = useState();
     const [showMsg, setShowMsg] = useState(false);
 
     const emailRef = useRef(null);
@@ -44,13 +40,7 @@ function Register(props) {
 
     };
 
-    const setCustomData = custom => {
-        var user_custom = JSON.parse(custom);
-        WordsInterface.initializeCustom(user_custom);
-    }
-
     const login = async () => {
-        console.log('login', email, password);
         var options = {
             method: 'POST',
             headers: { 'Content-type': 'application/json' },
@@ -59,7 +49,6 @@ function Register(props) {
         var response = await fetch(`${CONFIG.domain}/login`, options);
         var data = await response.json();
         persistTokenFromResponse(data);
-        console.log('login from Registration', data);
         var user_id = data.user_id;
         setProfileUser({ user_id, email });
         localStorage.setItem('wordmage-profile-user_id', user_id);
@@ -69,15 +58,12 @@ function Register(props) {
         window.dispatchEvent(new CustomEvent('wordmage:workspaceChanged', {
             detail: { userId: String(user_id) }
         }));
-        if (data.custom) {
-            setCustomData(data.custom);
-        }
         props.history.push('/profile');
     }
 
     const register = async () => {
-        console.log('register', email, password, userLocalData);
-        var payload = { email, password, userData: userLocalData };
+        // The registration endpoint still requires the legacy userData field.
+        const payload = { email, password, userData: [] };
         var options = {
             method: 'post',
             headers: { 'Content-type': 'application/json' },
@@ -86,7 +72,6 @@ function Register(props) {
         var response = await fetch(`${CONFIG.domain}/register`, options);
         var data = await response.json();
         persistTokenFromResponse(data);
-        console.log('register', data);
         if (data.status) {
             login();
         }

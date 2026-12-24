@@ -167,8 +167,6 @@ function App(props) {
     }, [props.history, props.location.pathname]);
 
     //---------------------------------------------
-    const wordHash = WordsInterface.fullWordList();
-    const [fullWordList, setFullWordList] = useState(wordHash);
     const [view, setView] = useState('Random');
     const [word, setWord] = useState('');
     const [hamburgerClass, setHamburgerClass] = useState('hamburger-nav');
@@ -369,7 +367,7 @@ function App(props) {
             localStorage.removeItem('wordmage-profile-user_id');
             localStorage.removeItem('wordmage-anonymous-user_id');
             localStorage.removeItem('wordmage-anonymous-token');
-            WordsInterface.initializeCustom({});
+            WordsInterface.setAlbumIds({});
             WordsInterface.setFavoriteWords([]);
             clearAuthenticatedToken();
             const nextUserId = await createAnonymousUser();
@@ -536,7 +534,6 @@ function App(props) {
                         <Route exact path={['/rare-words', '/gothic-vocabulary']} render={({ location }) => (
                             <LandingPage appHeader key={location.pathname} page={location.pathname.replace(/\/+$/, '')} onMenuToggle={hamburgerClick} menuOpen={isMenuOpen} />
                         )} />
-                        <Route exact path={['/unscramble/:word/:def']} render={props => <UnscrambleGame />} />
                         <Route exact path={['/what-to-train']} render={props => (<Train
                             onAIExplain={handleAIExplain}
                         />)} />

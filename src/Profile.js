@@ -38,7 +38,6 @@ function Profile(props) {
 	const [showNotification, setShowNotification] = useState(false);
 	const [profileUser, setProfileUser] = useState(profileObj);
 	const loggedInEmail = profileUser.email || (authUser && authUser.email) || '';
-	const [custom, setCustom] = useState(getMyWords());
 	const [selectedDownload, setSelectedDownload] = useState('');
 	const [selectedAlbumTheme, setSelectedAlbumTheme] = useState(() => {
 		const savedTheme = localStorage.getItem('wordmage.albumTheme');
@@ -83,18 +82,6 @@ function Profile(props) {
 		};
 	}, []);
 
-	function getMyWords() {
-		var tmpCustom = WordsInterface.getCustom();
-		var liked = tmpCustom.filter(item => item.learn).sort((a, b) => a.word < b.word ? -1 : 1);
-		return liked;
-	}
-
-	const setCustomData = custom => {
-		var user_custom = JSON.parse(custom);
-		WordsInterface.initializeCustom(user_custom);
-		setCustom(getMyWords());
-	}
-
 	const handleFocus = e => {
 		setMessage('');
 	}
@@ -130,40 +117,6 @@ function Profile(props) {
 		console.log('Removed user ID');
 	}
 
-	const exportCustom = () => {
-		try {
-			// Export only user-created custom words (marked with myown: true)
-			const customWords = (WordsInterface.getCustom() || []).filter(w => w.myown === true);
-			if (!customWords.length) {
-				setMessage('No custom words to export.');
-				return;
-			}
-			const dataStr = JSON.stringify(customWords, null, 2);
-			const blob = new Blob([dataStr], { type: 'application/json' });
-			const url = URL.createObjectURL(blob);
-			const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-			const filename = `wordmage-custom-${date}.json`;
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = filename;
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
-			URL.revokeObjectURL(url);
-			setMessage(`Exported ${customWords.length} custom words.`);
-			setShowNotification(true);
-			// Auto-hide notification after 3 seconds
-			setTimeout(() => {
-				setShowNotification(false);
-				setMessage('');
-			}, 3000);
-		} catch (err) {
-			console.error('exportCustom error', err);
-			setMessage('Failed to export custom words.');
-			setShowNotification(true);
-		}
-	}
-
 	const login = async () => {
 		console.log('login', email, password);
 		var options = {
@@ -188,9 +141,6 @@ function Profile(props) {
 				detail: { userId: String(user_id) }
 			}));
 		}
-		if (data.custom) {
-			setCustomData(data.custom);
-		}
 	}
 
 	const closeNotification = () => {
@@ -207,9 +157,6 @@ function Profile(props) {
 				wordsToExport = userData.liked || [];
 			} else if (type === 'learn') {
 				wordsToExport = userData.learn || [];
-			} else if (type === 'custom') {
-				const allCustom = WordsInterface.getCustom() || [];
-				wordsToExport = allCustom.filter(w => w.myown === true);
 			}
 
 			if (!wordsToExport.length) {
@@ -326,12 +273,6 @@ function Profile(props) {
 							onClick={() => handleDownload('learn')}
 						>
 							Learn
-						</button>
-						<button
-							className={`download-pill-btn ${selectedDownload === 'custom' ? 'active' : ''}`}
-							onClick={() => handleDownload('custom')}
-						>
-							Custom
 						</button>
 					</div>
 				</div>
