@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import RandomNav from './RandomNav';
+import { MemoryRouter, Route } from 'react-router-dom';
 import Random from './Random';
 import { getRandomPageData } from '../utils/api';
 
@@ -14,7 +15,9 @@ test('Random still loads, refreshes and undoes without the discovery button row'
     render(<MemoryRouter><Random /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Random');
     expect(await screen.findByText('first selection')).toBeInTheDocument();
-    expect(screen.getByText('personal favorite')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Random words (1)');
+    const favorite = screen.getByText('personal favorite');
+    expect(favorite.compareDocumentPosition(screen.getByText('first selection')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Discover more words' })).not.toBeInTheDocument();
     expect(screen.queryByText('How this generator works')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Refresh random words' }));
@@ -26,3 +29,21 @@ test('Random still loads, refreshes and undoes without the discovery button row'
     expect(getRandomPageData).toHaveBeenCalledTimes(2);
 });
 
+
+test('Random navigation links to the active Favorites album and jumps to Browse', () => {
+    render(<MemoryRouter initialEntries={['/random']}>
+        <RandomNav favoritesId={42} />
+        <Route path="/browse/:start" render={({ match }) => <p>Browsing {match.params.start}</p>} />
+    </MemoryRouter>);
+    expect(screen.getByRole('link', { name: 'Favorites' })).toHaveAttribute('href', '/albums/42');
+    const search = screen.getByRole('button', { name: 'Search vocabulary' });
+    fireEvent.click(search);
+    const input = screen.getByRole('textbox', { name: 'Jump to word' });
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(search).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(search);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '  abature  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
+    expect(screen.getByText('Browsing abature')).toBeInTheDocument();
+});

@@ -48,6 +48,7 @@ import Train from './components/Train';
 import Albums from './components/Albums';
 import WordAlbum from './components/WordAlbum';
 import SharedAlbum from './components/SharedAlbum';
+import RandomNav from './components/RandomNav';
 import Random from './components/Random';
 import Register from './Register';
 import Profile from './Profile';
@@ -90,6 +91,7 @@ function App(props) {
     const isCollectiveCategory = matchPath(props.location.pathname, {
         path: '/collective-nouns/:categorySlug', exact: true
     });
+    const isRandom = ['','/random'].includes(props.location.pathname.replace(/\/+$/, ''));
     const isEditorialLanding = ['/rare-words', '/gothic-vocabulary', '/collective-nouns'].includes(props.location.pathname.replace(/\/+$/, '')) || props.location.pathname.startsWith('/collective-nouns/');
     const [aiExplainWord, setAiExplainWord] = useState(null);
     const [showAppSharePopup, setShowAppSharePopup] = useState(false);
@@ -414,7 +416,7 @@ function App(props) {
     }
 
     return (
-        <div className={`App${isEditorialLanding ? ' editorial-layout' : ' workspace-layout'}`} onClick={event => navigatePublicLink(event, props.history)}>
+        <div className={`App${isRandom ? ' random-layout' : ''}${isEditorialLanding ? ' editorial-layout' : ' workspace-layout'}`} onClick={event => navigatePublicLink(event, props.history)}>
 
             <nav ref={hamburgerRef} className={hamburgerClass} aria-label="Main navigation"
                 aria-hidden={!isMenuOpen} inert={!isMenuOpen ? '' : undefined}>
@@ -451,9 +453,13 @@ function App(props) {
                         <FontAwesomeIcon icon={faBars} />
                     </button>
                     <a href="/" data-public-link className="site-wordmark" aria-label="WordMage home">
-                        <img src="/images/wordmage-logo.png" alt="" width="28" height="32" />
+                        {isRandom ? <svg aria-hidden="true" viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round">
+                            <path d="M20 36Q13 30 2 32V12Q13 11 20 19Q27 11 38 12V32Q27 30 20 36ZM20 19V36M6 16V28Q13 27 17 31M34 16V28Q27 27 23 31" />
+                            <path d="M20 1Q21 7 26 8Q21 9 20 15Q19 9 14 8Q19 7 20 1ZM8 3V9M5 6H11M31 2V8M28 5H34" />
+                        </svg> : <img src="/images/wordmage-logo.png" alt="" width="28" height="32" />}
                         <span>WordMage</span>
                     </a>
+                {isRandom && <RandomNav favoritesId={WordsInterface.getAlbumIds().Favorites} />}
                 <div className="header-right">
                     {isCollectiveCategory ? <CollectiveContentsLink /> : isEditorialLanding ? (
                         <a href="/browse" data-public-link className="site-browse-link">Browse <span aria-hidden="true">↗</span></a>
@@ -494,7 +500,7 @@ function App(props) {
                 </div>
             </header>
 
-            {!isEditorialLanding && <nav className="site-bottom-nav" aria-label="Quick navigation">
+            {!isEditorialLanding && !isRandom && <nav className="site-bottom-nav" aria-label="Quick navigation">
                 <a href="/random" data-public-link aria-current={['/', '/random'].includes(props.location.pathname) ? 'page' : undefined}>Random</a>
                 <a href="/browse" data-public-link aria-current={props.location.pathname.startsWith('/browse') ? 'page' : undefined}>Browse</a>
                 {hasUserWorkspace && <>
@@ -571,7 +577,6 @@ function App(props) {
                         <Route exact path={['/', '/random']} render={props => (<Random
                             key={`random-${activeUserId || 'none'}`}
                             onAIExplain={handleAIExplain}
-                            setMastheadShareConfig={setMastheadShareConfig}
                         />)} />
                         <Route exact path="/connect-assistant" component={AssistantLink} />
                         <Route exact path="/settings" component={Profile} />

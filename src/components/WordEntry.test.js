@@ -80,6 +80,12 @@ test('direct native checkbox clicks work with the React 18 event root', () => {
 test('compact Ask AI action opens the same prompt and returns focus when closed', () => {
     WordsInterface.recordWordInterestSignal.mockClear();
     render(<WordEntry wordObj={{ id: 5, word: 'clepsydra', def: 'A water clock.' }} listType="random" />);
+    const entry = screen.getByRole('button', { name: /clepsydra.*water clock/i });
+    expect(entry).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(entry);
+    expect(entry).toHaveAttribute('aria-expanded', 'true');
+    expect(WordsInterface.recordWordInterestSignal).toHaveBeenCalledTimes(1);
+    WordsInterface.recordWordInterestSignal.mockClear();
     const ask = screen.getByRole('button', { name: 'Ask AI about clepsydra' });
     expect(ask).toHaveAttribute('title', 'Ask AI about clepsydra');
     expect(screen.getByRole('button', { name: 'Word options' })).toBeInTheDocument();

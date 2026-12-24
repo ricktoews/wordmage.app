@@ -14,6 +14,7 @@ import { TwitterShareButton, XIcon } from "react-share";
 
 function WordEntry(props) {
 	const { history } = props;
+	const [expanded, setExpanded] = useState(false);
 	const { wordObj, listType, readOnly = false } = props;
 	const [updateToggle, setUpdateToggle] = useState(false);
 	const [showPrompt, setShowPrompt] = useState(false);
@@ -228,7 +229,22 @@ function WordEntry(props) {
 
 	return wordObj.divider ? <hr className="rejects" /> : (
 		<div className={`word-item${listType !== 'inbox' ? ' word-item-compact-actions' : ''}${props.selected ? ' word-item-selected' : ''}`} ref={wordItemRef} onClick={handleCardTap}>
-			<div className="word-content-wrapper">
+			{listType === 'random' ? <>
+				<button type="button" className="reader-entry" aria-expanded={expanded}
+					title="Show word actions" onClick={() => {
+						setExpanded(!expanded);
+						WordsInterface.recordWordInterestSignal(wordObj, 'tap_card', listType);
+					}}>
+					<span><strong>{wordObj.word}.</strong>{' '}{wordObj.def || wordObj.definition}</span>
+				</button>
+				{!readOnly && <button type="button" className="reader-bookmark"
+					aria-label={`${isFavorited ? 'Remove' : 'Add'} ${wordObj.word} ${isFavorited ? 'from' : 'to'} Favorites`}
+					aria-pressed={isFavorited} aria-busy={favoritePending} disabled={favoritePending} onClick={handleFavoriteToggle}>
+					<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M5 3h14v18l-7-5-7 5Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.6" fill={isFavorited ? 'currentColor' : 'none'} />
+					</svg>
+				</button>}
+			</> : <div className="word-content-wrapper">
 				<div className="word-item-word-container">
 					<div className="word-edit-btn">
 
@@ -247,7 +263,7 @@ function WordEntry(props) {
 				{metadataSummary && <div className="word-item-def-container">
 					<div className="word-item-source">✦ {metadataSummary}</div>
 				</div>}
-			</div>
+			</div>}
 			{showPrompt && createPortal(
 				<PopupWordPrompt wordObj={wordObj} onClose={() => {
 					setShowPrompt(false);

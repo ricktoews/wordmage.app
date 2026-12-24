@@ -1,9 +1,10 @@
 import { ALBUM_THEMES } from '../utils/themes';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faRotate, faRotateLeft } from '@fortawesome/free-solid-svg-icons';
+import { faShuffle, faShareNodes, faRotateLeft } from '@fortawesome/free-solid-svg-icons';
 import { getRandomPageData } from '../utils/api';
+import './Random.scss';
 import WordScroller from './WordScroller';
 import Popup from './Popup';
 import PopupListShare from './PopupListShare';
@@ -58,7 +59,7 @@ function writeRandomRefreshUndoSnapshot(userId, snapshot) {
 }
 
 function Random(props) {
-	const { setMastheadShareConfig } = props;
+
 	const [randomWords, setRandomWords] = useState([]);
 	const [featuredWord, setFeaturedWord] = useState(null);
 	const [isLoading, setIsLoading] = useState(false);
@@ -158,37 +159,20 @@ function Random(props) {
 		setLastRefreshSnapshot(null);
 	};
 
-	const handleShare = useCallback(() => {
-		setShowSharePopup(true);
-	}, []);
-
-	useEffect(() => {
-		if (!setMastheadShareConfig) {
-			return undefined;
-		}
-
-		setMastheadShareConfig({
-			onShare: handleShare,
-			title: 'Share Random Words',
-			ariaLabel: 'Share random words',
-			disabled: randomWords.length === 0,
-			contextualHelpId: 'random-share-button',
-		});
-
-		return () => {
-			setMastheadShareConfig(null);
-		};
-	}, [setMastheadShareConfig, handleShare, randomWords.length]);
-
 	return (
-		<div className={`browse-container random-page album-theme-${albumTheme}`}>
-			<div className="random-toolbar">
-				<h1 className="random-toolbar-title">Random</h1>
-				<div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+		<main className="random-reader" aria-busy={isLoading}>
+			<div className="reader-heading">
+				<h1>Random words <small>({randomWords.length})</small></h1>
+				<div className="reader-tools">
+					<button type="button" aria-label="Share random words" title="Share random words"
+						data-contextual-help="random-share-button" disabled={!randomWords.length}
+						onClick={() => setShowSharePopup(true)}>
+						<FontAwesomeIcon icon={faShareNodes} />
+					</button>
 					{lastRefreshSnapshot && (
 						<button
 							type="button"
-							className="random-refresh-icon"
+							className="reader-refresh"
 							onClick={handleUndoRandomRefresh}
 							title="Undo last refresh"
 							aria-label="Undo last refresh"
@@ -198,43 +182,34 @@ function Random(props) {
 						</button>
 					)}
 					<button
-						className="random-refresh-icon"
+						className="reader-refresh"
 						onClick={handleNewRandom}
 						aria-label="Refresh random words"
 						disabled={isLoading}
 						data-contextual-help="random-refresh-button"
 					>
-						<FontAwesomeIcon icon={faRotate} spin={isLoading} />
+						<FontAwesomeIcon icon={faShuffle} spin={isLoading} />
 					</button>
 				</div>
 			</div>
 
-
 			{featuredWord && (
-				<div className="random-featured-card">
-					<div className="random-featured-header">
-						<div className="random-featured-label">FEATURED FAVORITE WORD</div>
-					</div>
-					<div className="random-featured-content">
-						<div className="word-item-word-container">
-							<span className="featured-word-dot">•</span>
-							<div className="word-item-word">{featuredWord.word}</div>
-						</div>
-						<div className="word-item-def-container">
-							<div className="word-item-def">{featuredWord.def || featuredWord.definition}</div>
-						</div>
-					</div>
-				</div>
+				<aside className="reader-featured" aria-labelledby="featured-title">
+					<h2 id="featured-title">
+						<svg width="13" height="16" viewBox="0 0 14 17" aria-hidden="true">
+							<path fill="currentColor" d="M1 1h12v15l-6-4-6 4Z" />
+						</svg>
+						Featured favorite
+					</h2>
+					<strong>{featuredWord.word}</strong>. {featuredWord.def || featuredWord.definition}
+				</aside>
 			)}
 
-			{randomWords.length > 0 && (
-				<WordScroller pool={randomWords} listType={'random'} popupWordForm={props.popupWordForm} startingNdx={0} onAIExplain={props.onAIExplain} />
+			{randomWords.length > 0 ? (
+				<WordScroller pool={randomWords} listType="random" hasMore={false} onAIExplain={props.onAIExplain} />
+			) : (
+				<p role="status">{isLoading ? 'Loading random words…' : 'No words available. Try refreshing.'}</p>
 			)}
-
-			{isLoading && randomWords.length === 0 && (
-				<div className="loading-message">Loading random words...</div>
-			)}
-
 
 			<Popup
 				isVisible={showSharePopup}
@@ -243,7 +218,7 @@ function Random(props) {
 			>
 				<PopupListShare title="Share Random Words" label="Random Words" wordEntries={randomWords} />
 			</Popup>
-		</div>
+		</main>
 	);
 }
 
