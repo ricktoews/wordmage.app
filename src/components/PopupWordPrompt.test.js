@@ -1,95 +1,78 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import PopupWordPrompt from './PopupWordPrompt';
 import { copyTextToClipboard } from '../utils/page-download';
 
 jest.mock('../utils/page-download', () => ({ copyTextToClipboard: jest.fn() }));
 
-test('defaults to usage examples and updates the copied prompt when toggled', async () => {
-    copyTextToClipboard.mockResolvedValue(true);
-    const onClose = jest.fn();
-    render(<PopupWordPrompt wordObj={{ word: 'abature', def: 'Traces left by a stag.' }} onClose={onClose} />);
-    const prompt = screen.getByRole('region', { name: 'Your prompt' });
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(prompt.textContent).toContain("I'd like to ask AI about the word abature.");
-    expect(prompt.textContent).not.toContain('The definition I have:');
-    expect(prompt.textContent).not.toContain('Keep the explanation clear and concise.');
-    expect(screen.getAllByRole('button', { pressed: true }).map((button) => button.getAttribute('aria-label'))).toEqual(['Usage examples']);
-    expect(Array.from(prompt.querySelectorAll('button')).map((button) => button.getAttribute('aria-label'))).toEqual(['Dictionary entry', 'Etymology', 'Usage examples', 'Usage notes', 'Pronunciation']);
-    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { pressed: false })).toHaveLength(4);
-    expect(screen.getByRole('button', { name: 'Pronunciation' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Pronunciation' }));
-    expect(screen.getByRole('button', { name: 'Pronunciation' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Usage examples' }));
-    expect(screen.getByRole('button', { name: 'Usage examples' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
-    const copied = copyTextToClipboard.mock.calls.slice(-1)[0][0];
-    expect(copied).toContain('Pronunciation in IPA');
-    expect(copied).not.toContain('dictionary-style entry');
-    expect(copied).not.toContain('Usage notes:');
-    expect(copied).not.toMatch(/\n\d+\./);
-    await screen.findByRole('button', { name: 'Close' });
-    expect(screen.queryByRole('region', { name: 'Your prompt' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Copy prompt' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Copied!')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-    for (const tool of ['ChatGPT', 'Gemini', 'Claude']) {
-        expect(screen.getByRole('link', { name: `Open ${tool} (new tab)` })).toHaveAttribute('target', '_blank');
-    }
+beforeEach(() => {
+    localStorage.removeItem('wordmage.promptTopics.v1');
+    copyTextToClipboard.mockReset().mockResolvedValue(true);
 });
 
-test('copies the full prompt including the hidden introduction and closing', async () => {
-    copyTextToClipboard.mockResolvedValue(true);
-    const onClose = jest.fn();
-    render(<PopupWordPrompt wordObj={{ word: 'susurrus', def: 'A whispering sound' }} onClose={onClose} />);
-    const prompt = screen.getByRole('region', { name: 'Your prompt' });
-    expect(screen.getByRole('dialog')).toHaveFocus();
-    expect(prompt.textContent).toContain('susurrus');
-    expect(prompt.textContent).not.toContain('A whispering sound');
-    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
-    const copied = copyTextToClipboard.mock.calls.slice(-1)[0][0];
-    expect(copied).toContain('susurrus');
-    expect(copied).toContain('A whispering sound');
-    expect(copied).toBe([
-        'Help me understand the word "susurrus". The definition I have: "A whispering sound". Please check it rather than assuming it is correct.',
-        'Please include:',
-        'Three original example sentences that show natural usage.',
-        'Keep the explanation clear and concise. Distinguish established facts from uncertain or disputed claims. If you cannot verify a detail, say so instead of guessing. Cite reliable dictionary or etymology sources when available; do not invent citations.'
-    ].join('\n\n'));
-    expect(await screen.findByRole('button', { name: 'Close' })).toBeInTheDocument();
+const open = (word = 'susurrus') => render(<PopupWordPrompt wordObj={{ word, def: 'A whispering sound' }} />);
+const topic = name => screen.getByRole('checkbox', { name });
+const copy = () => fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
+
+test('only examples start checked and the full prompt includes the definition and source guidance', async () => {
+    open();
+    expect(screen.getAllByRole('checkbox').map(input => input.parentElement.textContent)).toEqual([
+        'Dictionary entry', 'Etymology', 'Usage examples', 'Usage notes', 'Pronunciation', 'Historical usage', 'Related words'
+    ]);
+    expect(screen.getAllByRole('checkbox', { checked: true })).toEqual([topic('Usage examples')]);
+    copy();
+    await screen.findByText('Prompt copied.');
+    const prompt = copyTextToClipboard.mock.calls[0][0];
+    expect(prompt).toContain('“susurrus”');
+    expect(prompt).toContain('A whispering sound');
+    expect(prompt).toContain('three original, natural example sentences');
+    expect(prompt).toContain('Never invent sources or quotations.');
+    expect(prompt).not.toContain('IPA');
 });
 
-test('selects the prompt for manual copying when clipboard access fails', async () => {
-    copyTextToClipboard.mockRejectedValue(new Error('Denied'));
-    const onClose = jest.fn();
-    render(<PopupWordPrompt wordObj={{ word: 'susurrus' }} onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
-    expect(await screen.findByText(/Could not copy automatically/)).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-    const prompt = screen.getByRole('region', { name: 'Your prompt' });
-    const manualPrompt = screen.getByRole('region', { name: 'Prompt for manual copying' });
-    expect(window.getSelection().toString()).toBe(manualPrompt.textContent);
-    expect(manualPrompt.textContent).toContain('Three original example sentences');
-    expect(manualPrompt.textContent).toContain('Keep the explanation clear and concise.');
-    expect(manualPrompt.textContent).toBe(copyTextToClipboard.mock.calls.slice(-1)[0][0]);
-    fireEvent.keyDown(prompt, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
+test('remembers topics across words and clears feedback when selections change', async () => {
+    const first = open();
+    for (const name of ['Usage examples', 'Historical usage', 'Related words']) fireEvent.click(topic(name));
+    first.unmount();
+    open('murmur');
+    expect(topic('Historical usage')).toBeChecked();
+    expect(topic('Related words')).toBeChecked();
+    expect(topic('Usage examples')).not.toBeChecked();
+    copy();
+    await screen.findByText('Prompt copied.');
+    const prompt = copyTextToClipboard.mock.calls[0][0];
+    expect(prompt).toContain('authentic quotations');
+    expect(prompt).toContain('cognates');
+    expect(prompt).not.toContain('example sentences');
+    fireEvent.click(topic('Etymology'));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });
 
- test('omits AI links on mobile and closes after copying', async () => {
-    const originalAgent = navigator.userAgent;
-    Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'iPhone Mobile' });
-    copyTextToClipboard.mockResolvedValue(true);
-    const onClose = jest.fn();
+test('provider links copy on click without putting the prompt in the URL, including on mobile', async () => {
+    const agent = jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone Mobile');
     try {
-        render(<PopupWordPrompt wordObj={{ word: 'susurrus' }} onClose={onClose} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
-        await screen.findByRole('button', { name: 'Close' });
-        expect(screen.getByText(/Your prompt is ready to paste/)).toBeInTheDocument();
-        expect(screen.queryByRole('link')).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-        expect(onClose).toHaveBeenCalledTimes(1);
+        open();
+        for (const [name, href] of [['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/'], ['Claude', 'https://claude.ai/']]) {
+            const link = screen.getByRole('link', { name: 'Copy prompt and open ' + name });
+            expect(link).toHaveAttribute('target', '_blank');
+            expect(link).toHaveAttribute('href', href);
+            link.addEventListener('click', event => event.preventDefault());
+            fireEvent.click(link);
+            await screen.findByText('Prompt copied. Paste it into ' + name + '.');
+        }
+        expect(copyTextToClipboard).toHaveBeenCalledTimes(3);
+        expect(topic('Usage examples')).toBeChecked();
     } finally {
-        Object.defineProperty(navigator, 'userAgent', { configurable: true, value: originalAgent });
+        agent.mockRestore();
     }
+});
+
+test('selects the full prompt for manual copying if clipboard access fails', async () => {
+    copyTextToClipboard.mockRejectedValue(new Error('Denied'));
+    open();
+    copy();
+    const text = await screen.findByRole('textbox', { name: 'Prompt for manual copying' });
+    expect(text.value).toBe(copyTextToClipboard.mock.calls[0][0]);
+    expect(text.selectionStart).toBe(0);
+    expect(text.selectionEnd).toBe(text.value.length);
+    expect(screen.getByRole('status')).toHaveTextContent('Could not copy automatically');
 });

@@ -494,7 +494,7 @@ function Train(props) {
 					<FontAwesomeIcon icon={faPuzzlePiece} />
 				</button>
 				<div className="train-menu-container">
-					<button className="train-menu-btn" onClick={() => setShowMenu(prev => !prev)}>
+					<button className="train-menu-btn" aria-label="Training options" aria-expanded={showMenu} onClick={() => setShowMenu(prev => !prev)}>
 						<span className="train-menu-dots">&#8942;</span>
 					</button>
 					{showMenu && (
@@ -513,6 +513,13 @@ function Train(props) {
 					)}
 				</div>
 			</div>
+			{isTrainingRoom && !currentTrainingWord && (
+				<div className="training-empty">
+					<h2>{trainList.length ? 'No words match this practice mode.' : 'No training words yet.'}</h2>
+					<p>Choose a word to practice spelling or using it in a sentence.</p>
+					<button type="button" onClick={() => props.history.push('/what-to-train')}>Set up training</button>
+				</div>
+			)}
 			{isTrainingRoom && currentTrainingWord && (
 				<div className="word-item-word-container" style={{ width: '100%', maxWidth: '400px', margin: '0 auto 0 auto' }}>
 					<div className="word-item-word" style={{ fontSize: '2rem', fontWeight: 'bold', flex: 1 }}>
@@ -777,7 +784,7 @@ function Train(props) {
 							))}
 						</div>
 					) : (
-						<div style={{ padding: '100px 20px', textAlign: 'center', color: '#666' }}>
+						<div className="training-empty">
 							<p>No training words yet.</p>
 						</div>
 					)}

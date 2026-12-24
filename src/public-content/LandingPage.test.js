@@ -15,7 +15,11 @@ test('API selection survives navigation/remount, refresh replaces it, and failed
     const page = renderPage('/rare-words');
     await waitFor(() => expect(screen.getByRole('complementary')).toHaveTextContent('first word'));
     expect(document.querySelectorAll('.word-item')).toHaveLength(8);
-    expect(screen.getAllByRole('button', { name: /Ask AI/i })).toHaveLength(8);
+    const entries = screen.getAllByTitle('Show word details');
+    expect(entries).toHaveLength(8);
+    fireEvent.click(entries[0]);
+    expect(screen.getByRole('button', { name: /Ask AI/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Close details'));
     expect(document.querySelector('.public-word-grid')).toBeNull();
     expect(document.querySelector('.landing-rare-cards')).toBeInTheDocument();
     fireEvent(window, new CustomEvent('wordmage:albumThemeChanged', { detail: { theme: 'fogbound' } }));

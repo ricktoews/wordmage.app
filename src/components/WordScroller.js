@@ -9,10 +9,9 @@ import PopupAlbumSelect from './PopupAlbumSelect';
 function WordScroller(props) {
 	const scrollerRef = useRef(null);
 	const sentinelRef = useRef(null);
-	const [showAlbums, setShowAlbums] = useState(false);
+	const [picker, setPicker] = useState(null);
 	const [showWordShare, setShowWordShare] = useState(false);
 	const [shareWord, setShareWord] = useState(null);
-	const [albumWordObj, setAlbumWordObj] = useState({});
 	const [visibleItems, setVisibleItems] = useState([]);
 	const loadedCountRef = useRef(0);
 	const visibleCountRef = useRef(0);
@@ -22,18 +21,25 @@ function WordScroller(props) {
 		setShowWordShare(true);
 	}
 
-	function popupAlbums(wordObj) {
-		setShowAlbums(true);
-		setAlbumWordObj(wordObj);
+	function popupAlbums(wordObj, rows) {
+		pickerOpen.current = true;
+		setPicker({ wordObj, rows });
 	}
 
+	const pickerOpen = useRef(false);
+	const refreshAfterPicker = useRef(false);
 	function closeAlbumPopup() {
-		setShowAlbums(false);
+		pickerOpen.current = false;
+		if (refreshAfterPicker.current) {
+			refreshAfterPicker.current = false;
+			props.onAlbumRefresh?.();
+		}
+		setPicker(null);
 	}
 
 	const handleBackgroundClick = () => {
 		setShowWordShare(false);
-		setShowAlbums(false);
+		closeAlbumPopup();
 	};
 
 	function loadItems(quant, append = true) {
@@ -174,20 +180,26 @@ function WordScroller(props) {
 	}, [props.hasMore, props.isLoading, props.onLoadMore]);
 
 	return (
-		<div className="word-list-container">
+		<div className={`word-list-container reader-grid reader-grid-${props.listType}`}>
 			{!props.readOnly && (
 				<>
 					<Popup isVisible={showWordShare} handleBackgroundClick={handleBackgroundClick}>
 						<PopupWordShare shareWord={shareWord} wordId={142} />
 					</Popup>
-					<Popup isVisible={showAlbums} handleBackgroundClick={handleBackgroundClick}>
+					{picker && <Popup isVisible handleBackgroundClick={handleBackgroundClick}>
 						<PopupAlbumSelect
-							showAlbums={showAlbums}
-							wordObj={albumWordObj}
+							showAlbums
+							initialRows={picker.rows}
+							wordObj={picker.wordObj}
 							listType={props.listType}
+							onMembershipChange={id => {
+								if (String(id) !== String(props.albumId)) return;
+								if (pickerOpen.current) refreshAfterPicker.current = true;
+								else props.onAlbumRefresh?.();
+							}}
 							closeAlbumPopup={closeAlbumPopup}
 						/>
-					</Popup>
+					</Popup>}
 				</>
 			)}
 
@@ -196,7 +208,7 @@ function WordScroller(props) {
 				style={props.listType === 'browse' ? { overflowAnchor: 'none' } : undefined}
 				ref={scrollerRef}
 			>
-				{props.listType === 'browse' && <div ref={topRef} aria-hidden="true" />}
+				{props.listType === 'browse' && <div className="reader-start" ref={topRef} aria-hidden="true" />}
 				{items.map(({ key, wordItem }) => (
 					<div key={key} className={`word-item-container ${props.wordContainerClassName?.(wordItem) || ''}`}>
 						{props.renderWordMetadata && props.renderWordMetadata(wordItem)}
@@ -207,7 +219,7 @@ function WordScroller(props) {
 							selected={props.isWordSelected?.(wordItem)}
 							onSelectionToggle={props.onWordSelectionToggle ? () => props.onWordSelectionToggle(wordItem) : undefined}
 						listType={props.listType}
-						albumId={props.albumId} hasMoodText={props.hasMoodText} onWordLockToggle={props.onWordLockToggle} onAlbumRefresh={props.onAlbumRefresh}
+						albumTitle={props.albumTitle} albumId={props.albumId} hasMoodText={props.hasMoodText} onWordLockToggle={props.onWordLockToggle} onAlbumRefresh={props.onAlbumRefresh}
 						history={props.history}
 							onAIExplain={props.onAIExplain}
 							readOnly={props.readOnly}
@@ -217,7 +229,7 @@ function WordScroller(props) {
 				<div
 					id="sentinel"
 					ref={sentinelRef}
-					style={{ height: '20px', background: 'transparent' }}
+					aria-hidden="true"
 				/>
 			</div>
 		</div>

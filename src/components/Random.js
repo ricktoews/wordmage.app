@@ -4,7 +4,6 @@ import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faShuffle, faShareNodes, faRotateLeft } from '@fortawesome/free-solid-svg-icons';
 import { getRandomPageData } from '../utils/api';
-import './Random.scss';
 import WordScroller from './WordScroller';
 import Popup from './Popup';
 import PopupListShare from './PopupListShare';

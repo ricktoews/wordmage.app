@@ -1,145 +1,120 @@
-import { useEffect, useRef, useState, useId } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faXmark, faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { copyTextToClipboard } from '../utils/page-download';
-import Popup from './Popup';
+import DetailHeading from './DetailHeading';
 
-const promptSections = [
-    { label: 'Dictionary entry', text: 'A concise dictionary-style entry with part of speech and main meanings, highlighting the meaning relevant to the card.' },
-    { label: 'Etymology', text: 'Etymology: its origin, roots, and how its meaning developed.' },
-    { label: 'Usage examples', text: 'Three original example sentences that show natural usage.' },
-    { label: 'Usage notes', text: 'Usage notes: formality, whether it is rare or archaic, and helpful synonyms or commonly confused words.' },
-    { label: 'Pronunciation', text: 'Pronunciation in IPA and a plain-English pronunciation guide, including common regional variations. If you can provide audio, pronounce the word too.' },
+const storageKey = 'wordmage.promptTopics.v1';
+const topics = [
+    ['entry', 'Dictionary entry', 'Give the part of speech and main senses. Identify which sense fits the supplied definition, if any.'],
+    ['roots', 'Etymology', 'Trace the roots and development of the meaning. Separate documented origins from conjecture.'],
+    ['examples', 'Usage examples', 'Write three original, natural example sentences with enough context to infer the meaning.'],
+    ['notes', 'Usage notes', 'Describe register, rarity, historical or regional limits, synonyms and easily confused words.'],
+    ['sound', 'Pronunciation', 'Give IPA and a plain-English pronunciation with stress marked. Include documented regional variants and pronounce it aloud if supported.'],
+    ['history', 'Historical usage', 'Find brief, authentic quotations from published works. Give author, title, date and a verifiable source for each. Omit quotations you cannot verify.'],
+    ['related', 'Related words', 'Explain cognates, derivatives and other etymological relatives. Point out misleading resemblances where relevant.']
+];
+const providers = [
+    ['ChatGPT', 'https://chatgpt.com/'],
+    ['Gemini', 'https://gemini.google.com/'],
+    ['Claude', 'https://claude.ai/']
 ];
 
-function PopupWordPrompt({ wordObj, onClose }) {
-    const [status, setStatus] = useState('');
-    const [copied, setCopied] = useState(false);
-    const [isMobile] = useState(() => Boolean(
-        navigator.userAgentData?.mobile ||
-        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-    ));
-    const [manualCopy, setManualCopy] = useState(false);
-    const [selectedSections, setSelectedSections] = useState([false, false, true, false, false]);
-    const dialogRef = useRef(null);
-    const textRef = useRef(null);
-    const titleId = useId();
-    const definition = wordObj.def || wordObj.definition;
-    const includedSections = promptSections.filter((_, index) => selectedSections[index]);
-    const introduction = `Help me understand the word ${JSON.stringify(wordObj.word)}.${definition ? ` The definition I have: ${JSON.stringify(definition)}. Please check it rather than assuming it is correct.` : ''}`;
-    const closing = 'Keep the explanation clear and concise. Distinguish established facts from uncertain or disputed claims. If you cannot verify a detail, say so instead of guessing. Cite reliable dictionary or etymology sources when available; do not invent citations.';
-    const prompt = [introduction, ...(includedSections.length ? ['Please include:', ...includedSections.map((section) => section.text)] : []), closing].join('\n\n');
-
-    useEffect(() => {
-        if (!manualCopy || !textRef.current) return;
-        const selection = window.getSelection();
-        if (selection) {
-            const range = document.createRange();
-            range.selectNodeContents(textRef.current);
-            selection.removeAllRanges();
-            selection.addRange(range);
-        }
-    }, [manualCopy, prompt]);
-
-    useEffect(() => {
-        dialogRef.current?.focus({ preventScroll: true });
-    }, [copied]);
-
-    const copyPrompt = async () => {
-        try {
-            if (await copyTextToClipboard(prompt)) {
-                setCopied(true);
-                setManualCopy(false);
-                setStatus('');
-                return;
-            }
-        } catch (_) {
-            // Leave the full prompt available for manual copying.
-        }
-        setManualCopy(true);
-        setStatus('Could not copy automatically. Copy the selected prompt manually.');
-    };
-
-    const handleKeyDown = (event) => {
-        if (event.key === 'Escape') {
-            event.stopPropagation();
-            onClose();
-        }
-        if (event.key === 'Tab') {
-            const controls = dialogRef.current.querySelectorAll('button, a[href]');
-            const first = controls[0];
-            const last = controls[controls.length - 1];
-            if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        }
-    };
-
-    return (
-        <div onClick={(event) => event.stopPropagation()} onKeyDown={handleKeyDown}>
-            <Popup isVisible handleBackgroundClick={onClose} className="word-prompt-popup themed-header-popup">
-                <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-                    <div className="popup-header">
-                        <h2 id={titleId}><em>{wordObj.word}</em> — Ask AI</h2>
-                        <button type="button" className="close-icon" aria-label="Close prompt"><FontAwesomeIcon icon={faXmark} /></button>
-                    </div>
-                    <div className="popup-body">
-                        {copied ? (
-                            <div className="word-prompt-next-steps">
-                                <h3>Take it to your favorite AI</h3>
-                                <p>Your prompt is ready to paste into ChatGPT, Gemini, Claude, or any AI tool you prefer.</p>
-                                {!isMobile && (
-                                    <div className="word-prompt-ai-links">
-                                        <a className="btn btn-default" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" aria-label="Open ChatGPT (new tab)"><span>ChatGPT</span><FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" /></a>
-                                        <a className="btn btn-default" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Gemini (new tab)"><span>Gemini</span><FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" /></a>
-                                        <a className="btn btn-default" href="https://claude.ai/" target="_blank" rel="noopener noreferrer" aria-label="Open Claude (new tab)"><span>Claude</span><FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" /></a>
-                                    </div>
-                                )}
-                            </div>
-                        ) : <div role="region" aria-label="Your prompt" className="word-prompt-preview">
-                            <p>I'd like to ask AI about the word <em>{wordObj.word}</em>.</p>
-                            <p>Please include:</p>
-                            <div className="word-prompt-sections">
-                                {promptSections.map((section, index) => (
-                                    <button
-                                        key={section.label}
-                                        type="button"
-                                        className="word-prompt-section"
-                                        aria-label={section.label}
-                                        aria-pressed={selectedSections[index]}
-                                        onClick={() => {
-                                            setSelectedSections((selected) => selected.map((value, i) => i === index ? !value : value));
-                                            setStatus('');
-                                            setManualCopy(false);
-                                        }}
-                                    >
-                                        <span className="word-prompt-section-state" aria-hidden="true">{selectedSections[index] ? '✓' : '+'}</span>
-                                        <span>{section.text}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </div>}
-                        {manualCopy && (
-                            <div ref={textRef} role="region" aria-label="Prompt for manual copying" className="word-prompt-manual-copy">{prompt}</div>
-                        )}
-                        {status && <p className="word-prompt-status" role="status" aria-live="polite">{status}</p>}
-                        <div className={`button-wrapper${copied ? ' word-prompt-done-actions' : ''}`}>
-                            {copied ? (
-                                <button type="button" className="btn btn-primary" onClick={onClose}>Close</button>
-                            ) : (
-                                <button type="button" className="btn btn-primary" onClick={copyPrompt}>Copy prompt</button>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </Popup>
-        </div>
-    );
+function initialTopics() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(saved)) return saved;
+    } catch {
+        // Storage may be unavailable in private browsing.
+    }
+    return ['examples'];
 }
 
-export default PopupWordPrompt;
+function buildPrompt(wordObj, selected) {
+    const lines = [`Help me understand the word “${wordObj.word}”.`];
+    const definition = (wordObj.def || wordObj.definition)?.trim();
+    if (definition) lines.push(`The definition I have is “${definition}”\nPlease check it independently and flag any inaccuracies.`);
+    const requests = topics.filter(([id]) => selected.includes(id)).map(([, , text]) => '- ' + text);
+    if (requests.length) lines.push('Please include the following.\n' + requests.join('\n'));
+    lines.push('Keep the answer clear and concise. Distinguish established facts from uncertain or disputed claims. Say when you cannot verify a detail. Cite reliable dictionary or etymology sources when available. Never invent sources or quotations.');
+    return lines.join('\n\n');
+}
+
+export default function PopupWordPrompt({ wordObj, onBack, onClose }) {
+    const [selected, setSelected] = useState(initialTopics);
+    const [status, setStatus] = useState('');
+    const [manual, setManual] = useState('');
+    const manualRef = useRef(null);
+    const backRef = useRef(null);
+    const request = useRef(0);
+
+    useLayoutEffect(() => {
+        backRef.current.focus({ preventScroll: true });
+    }, []);
+
+    useLayoutEffect(() => {
+        if (manual) {
+            manualRef.current.focus({ preventScroll: true });
+            manualRef.current.select();
+        }
+    }, [manual]);
+
+    function toggle(id) {
+        const next = selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id];
+        setSelected(next);
+        request.current++;
+        setStatus('');
+        setManual('');
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {
+            // Keep the current selection usable even without storage.
+        }
+    }
+
+    async function copy(provider) {
+        const current = ++request.current;
+        const prompt = buildPrompt(wordObj, selected);
+        let copied = false;
+        try {
+            copied = await copyTextToClipboard(prompt);
+        } catch {
+            // Offer the exact prompt for manual copying below.
+        }
+        if (current !== request.current) return;
+        setManual(copied ? '' : prompt);
+        if (!copied) {
+            setStatus('Could not copy automatically. Copy the selected prompt manually.');
+        } else {
+            setStatus(provider ? `Prompt copied. Paste it into ${provider}.` : 'Prompt copied.');
+        }
+    }
+
+    return <article className="ask-panel">
+        <div className="ask-bar">
+            <button ref={backRef} aria-label="Back to word details" onClick={onBack}>‹ Back</button>
+            <small>Ask AI</small>
+            <button className="ask-close" aria-label="Close prompt" onClick={onClose}>×</button>
+        </div>
+        <DetailHeading word={wordObj.word} />
+        <div className="ask-topics" role="group" aria-label="Prompt topics">
+            {topics.map(([id, name]) => <label key={id}>
+                <input type="checkbox" checked={selected.includes(id)} onChange={() => toggle(id)} />
+                <span>{name}</span>
+            </label>)}
+        </div>
+        <div className="ask-providers">
+            {providers.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer"
+                title={'Copy prompt and open ' + name} aria-label={'Copy prompt and open ' + name}
+                onClick={() => copy(name)}>
+                {name}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                    <path d="M6 18L18 6M6 6H18V18" />
+                </svg>
+            </a>)}
+        </div>
+        <div className="ask-copy">
+            <button onClick={() => copy()}>Copy prompt</button>
+            <span role="status">{status}</span>
+        </div>
+        {manual && <textarea ref={manualRef} aria-label="Prompt for manual copying" readOnly value={manual} />}
+    </article>;
+}

@@ -8,7 +8,7 @@ function AboutContent() {
         h('p', null, h('i', null, 'wordmage.app'), ' is designed for a mobile device and is intended as entertainment for word fanciers. It contains a collection of several thousand off-the-beaten-path words that are more likely to hold recreational appeal for the logophile than to be of practical use in building an everyday vocabulary.'),
         h('p', null, 'There are several sections.'),
         h('p', null, 'The ', h('b', null, 'Browse'), ' section contains all of the words in the collection, in dictionary order.'),
-        h('p', null, 'Each word entry includes a three-dot menu with options to favorite words you like, mark them for learning, or add tags for organizing your collection.'),
+        h('p', null, 'Select a word to see usage examples when available, ask AI about it, or add it to an album. Use the bookmark beside a word to save it to Favorites.'),
         h('p', null, 'The ', h('b', null, 'Favorites'), " list ... Yeah, you're wondering what that could be, aren't you?"),
         h('p', null, 'The ', h('b', null, 'Random'), " list is a random selection of words from the Browse list, but not arranged in any order. It's meant to give you a quick sampling of words you're not likely to have just seen and gotten bored with."),
         h('p', null, 'The ', h('b', null, 'Learn'), " section contains words you've marked for learning or practice."),

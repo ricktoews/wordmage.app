@@ -1,26 +1,81 @@
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import PopupWordPrompt from './PopupWordPrompt';
 import SparklesIcon from './icons/SparklesIcon';
-import FavoriteThumb from './icons/FavoriteThumb';
 import { CONFIG } from '../config';
 import { authFetch } from '../utils/auth';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLock } from '@fortawesome/free-solid-svg-icons';
 import WordsInterface from '../utils/words-interface';
+import DetailHeading from './DetailHeading';
 import WordCardMenu from './WordCardMenu';
-import { FacebookShareButton, FacebookIcon } from "react-share";
-import { TwitterShareButton, XIcon } from "react-share";
+
+function Bookmark({ saved }) {
+	return (
+		<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M5 3h14v18l-7-5-7 5Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.6" fill={saved ? 'currentColor' : 'none'} />
+		</svg>
+	);
+}
+
+function AlbumLock({ wordObj, albumId, onWordLockToggle, disabled }) {
+	const [pending, setPending] = useState(false);
+	const locked = Boolean(Number(wordObj.is_locked));
+	const label = (locked ? 'Unlock ' : 'Lock ') + wordObj.word;
+
+	async function toggle(event) {
+		event.stopPropagation();
+		if (pending || disabled) return;
+		setPending(true);
+		try {
+			const response = await authFetch(`${CONFIG.domain}/albums/${albumId}/words/${wordObj.id}/lock`, {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ is_locked: !locked })
+			});
+			if (!response.ok) throw new Error('Lock update failed');
+			onWordLockToggle(wordObj.id, !locked);
+		} catch {
+			window.alert('Unable to update the word lock. Please try again.');
+		} finally {
+			setPending(false);
+		}
+	}
+
+	return <button type="button" className="reader-lock" title={disabled ? 'Locked' : label}
+		aria-label={disabled ? 'Locked' : label} aria-pressed={locked} aria-busy={pending}
+		disabled={disabled || pending} onClick={toggle}>
+		<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+			stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+			<rect x="5" y="10" width="14" height="11" rx="2" />
+			<path d={locked ? 'M8 10V7a4 4 0 0 1 8 0v3' : 'M8 10V7a4 4 0 0 1 8 0'} />
+			<path d="M12 14v3" />
+		</svg>
+	</button>;
+}
+
+function UsageExamples({ examples }) {
+	if (!examples?.length) return null;
+	const grouped = examples.every(({ source }) => /^ai[-‑– ]generated$/i.test(source?.trim() || ''));
+	return <section aria-label="Usage examples">
+		<h3>{grouped ? 'Usage examples · AI-generated' : 'Usage examples'}</h3>
+		{examples.map(({ id, sentence, source }, index) => <Fragment key={id ?? index}>
+			<blockquote>{sentence}</blockquote>
+			{source && !grouped && <cite>{source}</cite>}
+		</Fragment>)}
+	</section>;
+}
 
 function WordEntry(props) {
-	const { history } = props;
+	const dialog = useRef(null);
 	const [expanded, setExpanded] = useState(false);
 	const { wordObj, listType, readOnly = false } = props;
-	const [updateToggle, setUpdateToggle] = useState(false);
+	const [, setUpdateToggle] = useState(false);
 	const [showPrompt, setShowPrompt] = useState(false);
+	const canLock = !readOnly && listType === 'album' && !!props.albumId && props.hasMoodText && !!props.onWordLockToggle;
 	const [favoritePending, setFavoritePending] = useState(false);
 	const favoriteRequest = useRef(false);
-	const askAIButtonRef = useRef(null);
+	const entryRef = useRef(null);
+	const askRef = useRef(null);
+	const detailsScroll = useRef(null);
 	const [historySettings, setHistorySettings] = useState(() => WordsInterface.getHistoryScoringSettings());
 	const wordItemRef = useRef(null);
 	const viewport3sTimerRef = useRef(null);
@@ -212,9 +267,38 @@ function WordEntry(props) {
 		};
 	}, [wordObj, listType, historySettings.scrollStopVisibleMs, readOnly]);
 
-	function scrambleWord(wordObj) {
-		console.log('scrambleWord', wordObj);
-		history.push('/unscramble', { wordObj: wordObj });
+	useLayoutEffect(() => {
+		if (!expanded) return;
+		const element = dialog.current;
+		const trigger = entryRef.current;
+		if (element.showModal) element.showModal();
+		else element.setAttribute('open', '');
+		return () => {
+			element.close?.();
+			trigger?.focus({ preventScroll: true });
+		};
+	}, [expanded]);
+
+	useLayoutEffect(() => {
+		if (showPrompt && dialog.current) {
+			dialog.current.scrollTop = 0;
+		} else if (expanded && detailsScroll.current !== null) {
+			askRef.current.focus({ preventScroll: true });
+			dialog.current.scrollTop = detailsScroll.current;
+			detailsScroll.current = null;
+		}
+	}, [expanded, showPrompt]);
+
+	function closeDialog() {
+		detailsScroll.current = null;
+		setShowPrompt(false);
+		setExpanded(false);
+	}
+
+	const memberships = expanded && !readOnly ? new Map((wordObj.albums || []).map(a => [String(a.id), a.title])) : null;
+	if (memberships && props.albumId) memberships.set(String(props.albumId), props.albumTitle || 'Current album');
+	if (memberships && isFavorited && WordsInterface.getAlbumIds().Favorites) {
+		memberships.set(String(WordsInterface.getAlbumIds().Favorites), 'Favorites');
 	}
 
 	const handleCardTap = event => {
@@ -229,78 +313,80 @@ function WordEntry(props) {
 
 	return wordObj.divider ? <hr className="rejects" /> : (
 		<div className={`word-item${listType !== 'inbox' ? ' word-item-compact-actions' : ''}${props.selected ? ' word-item-selected' : ''}`} ref={wordItemRef} onClick={handleCardTap}>
-			{listType === 'random' ? <>
+			{listType !== 'inbox' ? <>
 				<button type="button" className="reader-entry" aria-expanded={expanded}
-					title="Show word actions" onClick={() => {
+					ref={entryRef} aria-haspopup="dialog" title="Show word details" onClick={() => {
 						setExpanded(!expanded);
-						WordsInterface.recordWordInterestSignal(wordObj, 'tap_card', listType);
+						if (!readOnly) WordsInterface.recordWordInterestSignal(wordObj, 'tap_card', listType);
 					}}>
 					<span><strong>{wordObj.word}.</strong>{' '}{wordObj.def || wordObj.definition}</span>
+					{metadataSummary && <small>{metadataSummary}</small>}
 				</button>
+				{(canLock || !!Number(wordObj.is_locked)) && <AlbumLock wordObj={wordObj} albumId={props.albumId}
+					onWordLockToggle={props.onWordLockToggle} disabled={!canLock} />}
 				{!readOnly && <button type="button" className="reader-bookmark"
 					aria-label={`${isFavorited ? 'Remove' : 'Add'} ${wordObj.word} ${isFavorited ? 'from' : 'to'} Favorites`}
 					aria-pressed={isFavorited} aria-busy={favoritePending} disabled={favoritePending} onClick={handleFavoriteToggle}>
-					<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M5 3h14v18l-7-5-7 5Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.6" fill={isFavorited ? 'currentColor' : 'none'} />
-					</svg>
+					<Bookmark saved={isFavorited} />
 				</button>}
 			</> : <div className="word-content-wrapper">
 				<div className="word-item-word-container">
-					<div className="word-edit-btn">
-
-					</div>
-					{listType !== 'inbox' && !readOnly && <button type="button" className="word-favorite-toggle"
-						aria-label={`${isFavorited ? 'Remove' : 'Add'} ${wordObj.word} ${isFavorited ? 'from' : 'to'} Favorites`}
-						title={`${isFavorited ? 'Remove' : 'Add'} ${wordObj.word} ${isFavorited ? 'from' : 'to'} Favorites`}
-						aria-pressed={isFavorited} aria-busy={favoritePending} disabled={favoritePending} onClick={handleFavoriteToggle}>
-						<FavoriteThumb filled={isFavorited} />
-					</button>}
-					{!!wordObj.is_locked && <span className="word-lock-icon"><FontAwesomeIcon icon={faLock} /></span>}
 					<div className="word-item-word word-item-word-no-after">{wordObj.word}</div>
 					<span className="word-item-sep">. </span>
 					<div className="word-item-def">{wordObj.def}</div>
 				</div>
-				{metadataSummary && <div className="word-item-def-container">
-					<div className="word-item-source">✦ {metadataSummary}</div>
-				</div>}
 			</div>}
-			{showPrompt && createPortal(
-				<PopupWordPrompt wordObj={wordObj} onClose={() => {
-					setShowPrompt(false);
-					askAIButtonRef.current?.focus();
-				}} />,
-				document.body
-			)}
-			{(props.selectionControl || listType !== 'inbox') && <div className="word-card-actions">
-				{listType !== 'inbox' && <button
-					type="button"
-					className="word-ask-ai-button"
-					aria-label={`Ask AI about ${wordObj.word}`}
-					title={`Ask AI about ${wordObj.word}`}
-					aria-haspopup="dialog"
-					ref={askAIButtonRef}
-					onClick={(event) => {
+			{props.selectionControl && <div className="word-card-actions">{props.selectionControl}</div>}
+			{expanded && createPortal(
+				<dialog className={showPrompt ? 'word-detail asking' : 'word-detail'} ref={dialog}
+					aria-label={showPrompt ? 'Ask AI — ' + wordObj.word : wordObj.word}
+					onCancel={closeDialog}
+					onClick={event => {
 						event.stopPropagation();
-						setShowPrompt(true);
-					}}
-				>
-					<SparklesIcon />
-				</button>}
-				{props.selectionControl || <WordCardMenu
-					wordObj={wordObj}
-					isFavorite={isFavorited} favoritePending={favoritePending} onFavoriteToggle={handleFavoriteToggle}
-					listType={listType}
-					albumId={props.albumId}
-					hasMoodText={props.hasMoodText}
-					onWordLockToggle={props.onWordLockToggle}
-					onAlbumRefresh={props.onAlbumRefresh}
-					popupAlbums={props.popupAlbums}
-					onUpdate={() => {
-						setUpdateToggle(!updateToggle);
-					}}
-					readOnly={readOnly}
-				/>}
-			</div>}
+						if (event.target === event.currentTarget) closeDialog();
+					}}>
+					{showPrompt ? <PopupWordPrompt wordObj={wordObj} onBack={() => setShowPrompt(false)}
+						onClose={closeDialog} /> : <article>
+						<button className="detail-close" aria-label="Close details" onClick={() => setExpanded(false)}>
+							×
+						</button>
+						{!readOnly && <button className="detail-save" aria-pressed={isFavorited}
+							title={isFavorited ? 'Remove Favorite' : 'Favorite word'}
+							aria-label={isFavorited ? 'Remove Favorite' : 'Favorite word'}
+							disabled={favoritePending} onClick={handleFavoriteToggle}>
+							<Bookmark saved={isFavorited} />
+						</button>}
+						<DetailHeading word={wordObj.word} />
+						<p>{wordObj.def || wordObj.definition}</p>
+						{wordObj.source && <cite>{wordObj.source}</cite>}
+						<div className="detail-actions">
+							<button title={'Ask AI about ' + wordObj.word} aria-label={'Ask AI about ' + wordObj.word}
+								ref={askRef} onClick={() => {
+									detailsScroll.current = dialog.current.scrollTop;
+									setShowPrompt(true);
+								}}>
+								<SparklesIcon />Ask AI
+							</button>
+							<WordCardMenu {...props} popupAlbums={props.popupAlbums && ((word, rows) => {
+								setExpanded(false);
+								props.popupAlbums(word, rows);
+							})} />
+						</div>
+						{!!memberships?.size && <nav aria-label="In albums">
+							{Array.from(memberships, ([id, title], index) => <Fragment key={id}>
+								{index > 0 && ' · '}<a href={'/albums/' + id}
+								onClick={event => {
+									if (!props.history || event.metaKey || event.ctrlKey) return;
+									event.preventDefault();
+									setExpanded(false);
+									props.history.push('/albums/' + id);
+								}}>{title}</a>
+							</Fragment>)}
+						</nav>}
+						<UsageExamples examples={wordObj.examples} />
+					</article>}
+				</dialog>, document.body
+			)}
 		</div>
 	);
 }

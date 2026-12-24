@@ -19,6 +19,30 @@ function randomizeWords(array) {
 
 function Albums(props) {
     const [albums, setAlbums] = useState([]);
+    const [previews, setPreviews] = useState({});
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        const queue = albums.filter(a => a.word_count > 0 && !['Favorites', 'Learn'].includes(a.title));
+        setPreviews({});
+        async function loadPreviews() {
+            while (!signal.aborted && queue.length) {
+                const { id } = queue.shift();
+                try {
+                    const response = await authFetch(`${CONFIG.domain}/albums/${id}`, { signal });
+                    if (!response.ok) continue;
+                    const { words } = await response.json();
+                    const preview = words.slice(0, 3).map(item => item.word).join(' · ');
+                    if (!signal.aborted) setPreviews(prev => ({ ...prev, [id]: preview }));
+                } catch (error) {
+                    if (!signal.aborted) console.warn('Album preview unavailable', id);
+                }
+            }
+        }
+        // Limit concurrent detail requests until the list API includes previews.
+        for (let i = 0; i < 3; i++) loadPreviews();
+        return () => controller.abort();
+    }, [albums]);
     const [loading, setLoading] = useState(false);
     const [openMenuId, setOpenMenuId] = useState(null);
     const [showRenamePopup, setShowRenamePopup] = useState(false);
@@ -319,7 +343,7 @@ function Albums(props) {
                     <div className="empty-state album-empty-state">
                         <div className="empty-state-title">No word albums yet.</div>
                         <div className="empty-state-copy">
-                            Word albums are saved collections for a theme, mood, or study list. Create one from a mood, or add words from word cards as you browse.
+                            Use the plus button to create an album. Describe a theme to find matching words, or add words as you browse.
                         </div>
                     </div>
                 ) : (
@@ -329,9 +353,13 @@ function Albums(props) {
                                 <div
                                     key={album.id}
                                     className="album-item"
-                                    onClick={() => handleAlbumClick(album.id)}
+                                    style={{ '--album-color': ['#f2ca8b', '#9ccfc1', '#b3b2ee', '#e3a9ad'][album.id % 4] }}
                                 >
-                                    <div className="album-title">{album.title}</div>
+                                    <button className="album-open" onClick={() => handleAlbumClick(album.id)}>
+                                        <small>{album.mood_text?.trim() ? 'Thematic' : 'Manual'} · {album.word_count} {album.word_count === 1 ? 'word' : 'words'}</small>
+                                        <span className="album-title">{album.title}</span>
+                                        <span className="album-preview">{previews[album.id]}</span>
+                                    </button>
                                     {album.title !== 'Favorites' && album.title !== 'Learn' && (
                                         <div className="album-menu-container">
                                             <button
@@ -395,13 +423,13 @@ function Albums(props) {
                             />
                         </div>
                         <div className="form-group">
-                            <label htmlFor="album-edit-mood-text">Mood Text</label>
+                            <label htmlFor="album-edit-mood-text">Album description</label>
                             <textarea
                                 id="album-edit-mood-text"
                                 className="form-control"
                                 value={editMoodText}
                                 onChange={(e) => setEditMoodText(e.target.value)}
-                                placeholder="Enter mood text"
+                                placeholder="Describe the words you want to collect"
                                 rows={3}
                             />
                         </div>
@@ -462,17 +490,17 @@ function Albums(props) {
                             <div className="character-count">{createTitle.length}/35</div>
                         </div>
                         <div className="form-group">
-                            <label htmlFor="mood-prompt">Mood Prompt (optional)</label>
+                            <label htmlFor="mood-prompt">Album description (optional)</label>
                             <input
                                 id="mood-prompt"
                                 type="text"
                                 className="form-control"
                                 value={moodPrompt}
                                 onChange={(e) => setMoodPrompt(e.target.value)}
-                                placeholder="e.g., melancholic, joyful, mysterious"
+                                placeholder="e.g., the sounds of a forest at dusk"
                                 disabled={isCreating}
                             />
-                            <small className="form-text">If provided, words matching this mood will be added to the album</small>
+                            <small className="form-text">WordMage will add words that match your description.</small>
                         </div>
                         <div className="button-wrapper">
                             <button

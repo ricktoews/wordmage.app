@@ -44,7 +44,7 @@ test('random jump keeps its landing row while paging in both directions', async 
 		.mockResolvedValueOnce({ words: words.slice(43), has_more: false });
 	const { container } = renderBrowse();
 	await screen.findByText('word0');
-	fireEvent.click(screen.getByTitle('Jump to a random location'));
+	await act(async () => { fireEvent.click(screen.getByTitle('Jump to a random location')); });
 	await screen.findByText('word10');
 	expect(window.scrollBy).toHaveBeenCalledWith(0, 1500);
 	const landing = screen.getByText('word40');
@@ -66,11 +66,11 @@ test('successive jumps isolate earlier rows and Browse resets to the first page'
 	const { container } = renderBrowse();
 	const rows = () => Array.from(container.querySelectorAll('.word-item-container'), row => row.textContent);
 	await screen.findByText('word0');
-	fireEvent.click(screen.getByTitle('Jump to a random location'));
+	await act(async () => { fireEvent.click(screen.getByTitle('Jump to a random location')); });
 	await screen.findByText('word90');
 	const oldObserver = observers.top;
 	window.scrollBy.mockClear();
-	fireEvent.click(screen.getByTitle('Jump to a random location'));
+	await act(async () => { fireEvent.click(screen.getByTitle('Jump to a random location')); });
 	await screen.findByText('word10');
 	expect(window.scrollBy).toHaveBeenCalledWith(0, 1500);
 	expect(getOrderedWords).toHaveBeenCalledTimes(1);
@@ -84,4 +84,22 @@ test('successive jumps isolate earlier rows and Browse resets to the first page'
 	expect(getWordsPage).toHaveBeenLastCalledWith({ starts_with: 'a' });
 	expect(rows()).toEqual(page(0).words.map(item => item.word));
 	expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+});
+
+test('live prefix stops at the end of the matching range', async () => {
+	getWordsPage.mockResolvedValueOnce({ words: [{id: 1, word: 'apple'}], has_more: false })
+		.mockResolvedValueOnce({ words: [{id: 2, word: 'brook'}, {id: 3, word: 'cat'}], has_more: true });
+	renderBrowse();
+	await screen.findByText('apple');
+	const input = screen.getByLabelText('Filter by prefix');
+	input.focus();
+	jest.useFakeTimers();
+	fireEvent.change(input, {target: {value: 'Br'}});
+	act(() => { jest.advanceTimersByTime(180); });
+	jest.useRealTimers();
+	await screen.findByText('brook');
+	expect(input).toHaveFocus();
+	expect(screen.queryByText('cat')).toBeNull();
+	expect(screen.queryByText('Later words')).toBeNull();
+	expect(screen.getByRole('status')).toHaveTextContent('1 shown');
 });

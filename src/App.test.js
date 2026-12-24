@@ -11,3 +11,9 @@ test('the main navigation opens and closes from Settings', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Close navigation menu' }));
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('an empty training room links to practice setup', () => {
+  render(<MemoryRouter initialEntries={['/training-room']}><App /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Set up training' }));
+  expect(screen.getByPlaceholderText('Enter word')).toBeInTheDocument();
+});

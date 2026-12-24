@@ -349,7 +349,7 @@ function WordAlbum(props) {
             setOriginalMoodText('');
         } catch (error) {
             console.error('Error saving mood text:', error);
-            alert('Failed to save mood text. Please try again.');
+            alert('Could not save the album description. Please try again.');
         } finally {
             setSavingMood(false);
         }
@@ -543,8 +543,8 @@ function WordAlbum(props) {
                         <button
                             className="moods-refresh-icon"
                             onClick={handleRefreshMoodWords}
-                            title="Refresh mood words"
-                            aria-label="Refresh mood words"
+                            title="Refresh album words"
+                            aria-label="Refresh album words"
                             disabled={loading}
                         >
                             <FontAwesomeIcon icon={faRotate} />
@@ -553,6 +553,7 @@ function WordAlbum(props) {
                 </div>
             </div>
 
+            {album?.mood_text && <p className="album-description">{album.mood_text}</p>}
             <div className="album-words-container">
                 {loading ? (
                     <div className="loading">Loading album...</div>
@@ -563,8 +564,8 @@ function WordAlbum(props) {
                         </div>
                         <div className="empty-state-copy">
                             {isFavoritesAlbum
-                                ? 'Favorites keeps the words you want to find again. Use the menu on any word card to add a word here.'
-                                : 'Albums collect words around a theme, mood, or study goal. Add words from word cards as you browse.'}
+                                ? 'Select the bookmark beside a word to save it here.'
+                                : 'Tap a word as you browse, then choose Add to album.'}
                         </div>
                     </div>
                 ) : album && album.words ? (
@@ -573,7 +574,7 @@ function WordAlbum(props) {
                         pool={displayedWords}
                         startingNdx={0}
                         listType={'album'}
-                        albumId={albumId}
+                        albumTitle={album.title} albumId={albumId}
                         hasMoodText={!!album.mood_text}
                         onWordLockToggle={handleWordLockToggle}
                         onAlbumRefresh={fetchAlbum}
@@ -623,8 +624,8 @@ function WordAlbum(props) {
                                 type="button"
                                 className="album-info-copy-button"
                                 onClick={handleCopyMood}
-                                title="Copy mood"
-                                aria-label="Copy mood"
+                                title="Copy album description"
+                                aria-label="Copy album description"
                             >
                                 <FontAwesomeIcon icon={faCopy} />
                             </button>
@@ -632,8 +633,8 @@ function WordAlbum(props) {
                                 type="button"
                                 className="album-info-edit-button"
                                 onClick={handleEditMood}
-                                title="Edit mood"
-                                aria-label="Edit mood"
+                                title="Edit album description"
+                                aria-label="Edit album description"
                             >
                                 <FontAwesomeIcon icon={faPencil} />
                             </button>
@@ -643,7 +644,7 @@ function WordAlbum(props) {
 
                 {!editMode ? (
                     <div className="album-info-panel-content">
-                        {album?.mood_text || 'No mood text available for this album.'}
+                        {album?.mood_text || 'This album has no description yet.'}
                     </div>
                 ) : (
                     <div className="album-info-edit-mode">
@@ -651,7 +652,7 @@ function WordAlbum(props) {
                             className="album-mood-textarea"
                             value={editedMoodText}
                             onChange={(e) => setEditedMoodText(e.target.value)}
-                            placeholder="Enter mood text..."
+                            placeholder="Enter an album description…"
                             autoFocus
                             rows={2}
                         />

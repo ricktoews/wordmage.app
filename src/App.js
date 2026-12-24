@@ -48,7 +48,7 @@ import Train from './components/Train';
 import Albums from './components/Albums';
 import WordAlbum from './components/WordAlbum';
 import SharedAlbum from './components/SharedAlbum';
-import RandomNav from './components/RandomNav';
+import ReaderNav from './components/ReaderNav';
 import Random from './components/Random';
 import Register from './Register';
 import Profile from './Profile';
@@ -61,6 +61,8 @@ import { getInboxWords } from './utils/api';
 import { navigatePublicLink } from './utils/public-navigation';
 
 import './App.scss';
+import './components/Reader.scss';
+import './components/Workspace.scss';
 
 const GLOBAL_THEME_CLASSES = [...ALBUM_THEMES, ...REMOVED_THEMES].map((theme) => `album-theme-global-${theme}`);
 const CONTEXTUAL_HELP_HINTS = [
@@ -178,6 +180,11 @@ function App(props) {
     const hamburgerRef = useRef(null);
     const accountRef = useRef(null);
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+    useEffect(() => {
+        if (window.scrollY && !props.location.hash) window.scrollTo(0, 0);
+        setAccountMenuOpen(false);
+    }, [props.location.pathname, props.location.hash]);
+
     const isMenuOpen = hamburgerClass.includes('hamburger-on');
 
     useEffect(() => {
@@ -416,7 +423,7 @@ function App(props) {
     }
 
     return (
-        <div className={`App${isRandom ? ' random-layout' : ''}${isEditorialLanding ? ' editorial-layout' : ' workspace-layout'}`} onClick={event => navigatePublicLink(event, props.history)}>
+        <div className={`App reader-layout${isEditorialLanding ? ' editorial-layout' : ' workspace-layout'}`} onClick={event => navigatePublicLink(event, props.history)}>
 
             <nav ref={hamburgerRef} className={hamburgerClass} aria-label="Main navigation"
                 aria-hidden={!isMenuOpen} inert={!isMenuOpen ? '' : undefined}>
@@ -453,17 +460,23 @@ function App(props) {
                         <FontAwesomeIcon icon={faBars} />
                     </button>
                     <a href="/" data-public-link className="site-wordmark" aria-label="WordMage home">
-                        {isRandom ? <svg aria-hidden="true" viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round">
+                        <svg aria-hidden="true" viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round">
                             <path d="M20 36Q13 30 2 32V12Q13 11 20 19Q27 11 38 12V32Q27 30 20 36ZM20 19V36M6 16V28Q13 27 17 31M34 16V28Q27 27 23 31" />
                             <path d="M20 1Q21 7 26 8Q21 9 20 15Q19 9 14 8Q19 7 20 1ZM8 3V9M5 6H11M31 2V8M28 5H34" />
-                        </svg> : <img src="/images/wordmage-logo.png" alt="" width="28" height="32" />}
+                        </svg>
                         <span>WordMage</span>
                     </a>
-                {isRandom && <RandomNav favoritesId={WordsInterface.getAlbumIds().Favorites} />}
+                <ReaderNav key={props.location.pathname} favoritesId={WordsInterface.getAlbumIds().Favorites} />
                 <div className="header-right">
-                    {isCollectiveCategory ? <CollectiveContentsLink /> : isEditorialLanding ? (
-                        <a href="/browse" data-public-link className="site-browse-link">Browse <span aria-hidden="true">↗</span></a>
-                    ) : !authUser ? (
+                    {!isRandom && !isEditorialLanding && (
+                        <button type="button" className="reader-share" onClick={handleMastheadShare}
+                            title={mastheadShareConfig?.title || 'Share WordMage'}
+                            aria-label={mastheadShareConfig?.ariaLabel || 'Share WordMage'}
+                            disabled={mastheadShareConfig?.disabled || false}>
+                            <FontAwesomeIcon icon={faShareNodes} />
+                        </button>
+                    )}
+                    {!authUser ? (
                         <button className="header-login-btn" onClick={navToLogin} title="Log In">
                             <FontAwesomeIcon icon={faUser} />
                         </button>
@@ -500,19 +513,6 @@ function App(props) {
                 </div>
             </header>
 
-            {!isEditorialLanding && !isRandom && <nav className="site-bottom-nav" aria-label="Quick navigation">
-                <a href="/random" data-public-link aria-current={['/', '/random'].includes(props.location.pathname) ? 'page' : undefined}>Random</a>
-                <a href="/browse" data-public-link aria-current={props.location.pathname.startsWith('/browse') ? 'page' : undefined}>Browse</a>
-                {hasUserWorkspace && <>
-                    <a href={WordsInterface.getAlbumIds().Favorites ? `/albums/${WordsInterface.getAlbumIds().Favorites}` : '/albums'} data-public-link
-                        aria-current={WordsInterface.getAlbumIds().Favorites && props.location.pathname === `/albums/${WordsInterface.getAlbumIds().Favorites}` ? 'page' : undefined}>Favorites</a>
-                    <a href="/albums" data-public-link aria-current={props.location.pathname.startsWith('/albums') && props.location.pathname !== `/albums/${WordsInterface.getAlbumIds().Favorites}` ? 'page' : undefined}>Albums</a>
-                </>}
-                <button type="button" onClick={handleMastheadShare} title={mastheadShareConfig?.title || 'Share WordMage'}
-                    aria-label={mastheadShareConfig?.ariaLabel || mastheadShareConfig?.title || 'Share WordMage'}
-                    disabled={mastheadShareConfig?.disabled || false} data-contextual-help={mastheadShareConfig?.contextualHelpId}>Share</button>
-            </nav>}
-
             <ContextualHelp hints={CONTEXTUAL_HELP_HINTS} />
             <PageMetadata />
 
@@ -536,16 +536,12 @@ function App(props) {
                 </Popup>
 
                 <KeyCapture>
-                    <div className="app-page-content"><Switch>
+                    <div className="app-page-content">
+                        {isCollectiveCategory && <CollectiveContentsLink />}
+                        <Switch>
                         <Route exact path={['/rare-words', '/gothic-vocabulary']} render={({ location }) => (
                             <LandingPage appHeader key={location.pathname} page={location.pathname.replace(/\/+$/, '')} onMenuToggle={hamburgerClick} menuOpen={isMenuOpen} />
                         )} />
-                        <Route exact path={['/what-to-train']} render={props => (<Train
-                            onAIExplain={handleAIExplain}
-                        />)} />
-                        <Route exact path={['/training-room']} render={props => (<Train
-                            onAIExplain={handleAIExplain}
-                        />)} />
                         <Route exact path={['/what-to-train']} render={props => (<Train
                             onAIExplain={handleAIExplain}
                         />)} />

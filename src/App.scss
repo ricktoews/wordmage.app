@@ -149,109 +149,6 @@ $lovable-def-size: 14px;
 	color: var(--global-toolbar-title, #34244f);
 }
 
-.popup-container .popup.word-prompt-popup {
-	width: 600px;
-	max-width: 92vw;
-	max-height: calc(100dvh - 4rem);
-	overflow-y: auto;
-	border-color: var(--global-card-border, #ddd2f0);
-	background: var(--global-card-bg, #fcf9ff);
-	color: var(--global-text, #34244f);
-	font-size: 14px;
-
-	.popup-header {
-		position: sticky;
-		top: 0;
-		z-index: 1;
-		padding: 1rem 3rem;
-
-		h2 {
-			width: 100%;
-			text-align: center;
-			overflow-wrap: anywhere;
-		}
-
-		.close-icon {
-			position: absolute;
-			right: .75rem;
-			border: 0;
-			padding: 0;
-			background: transparent;
-			color: inherit;
-		}
-	}
-
-	.word-prompt-sections {
-		display: grid;
-		gap: .5rem;
-		padding-bottom: 1rem;
-	}
-
-	.word-prompt-status:not(:empty) {
-		margin-top: 1rem;
-	}
-
-	.word-prompt-section {
-		display: flex;
-		align-items: flex-start;
-		gap: .6rem;
-		width: 100%;
-		padding: .75rem;
-		border: 1px dashed var(--global-card-border, #ddd2f0);
-		border-radius: .65rem;
-		background: var(--global-card-hover-bg, #f5effd);
-		color: var(--global-muted, #6a568d);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-
-		&[aria-pressed='true'] {
-			background: var(--global-featured-header-bg, #ece3fb);
-			border: 1px solid var(--global-featured-accent, #6e4fa0);
-			color: var(--global-text, #34244f);
-		}
-
-		.word-prompt-section-state {
-			flex-shrink: 0;
-			font-weight: bold;
-		}
-	}
-
-	button:focus-visible {
-		outline: 2px solid var(--global-btn-bg, #7b5aae);
-		outline-offset: 3px;
-	}
-
-	.word-prompt-preview,
-	.word-prompt-manual-copy {
-		padding-left: 1rem;
-		border-left: 3px solid var(--global-featured-accent, #6e4fa0);
-		font-size: 13px;
-		line-height: 1.5;
-		overflow-wrap: anywhere;
-		user-select: text;
-		-webkit-user-select: text;
-	}
-
-	.word-prompt-preview p:first-child { margin-top: 0; }
-
-	.word-prompt-manual-copy {
-		margin-top: 1rem;
-		white-space: pre-wrap;
-	}
-
-	.button-wrapper .btn {
-		background: var(--global-btn-bg, #7b5aae);
-		border-color: var(--global-btn-bg, #7b5aae);
-		color: #fff;
-		font-size: 14px;
-
-		&:hover {
-			background: var(--global-btn-hover, #69499a);
-		}
-	}
-}
-
 .popup .confirm-action {
 	position: absolute;
 	width: 200px;
@@ -5630,44 +5527,6 @@ input[type="checkbox"] {
 
 // PopupAlbumSelect styles
 .popup-album-select {
-	.popup-close-button {
-		background: var(--album-nav-icon-bg, #4a1a6b);
-		border: none;
-		width: 38px;
-		height: 38px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		cursor: pointer;
-		border-radius: 50%;
-		color: var(--album-nav-icon-fg, #ffffff);
-		padding: 7px;
-		transition: background-color 0.2s, color 0.2s;
-
-		svg {
-			font-size: 16px;
-		}
-
-		&:hover {
-			background-color: var(--album-nav-icon-hover, #5c2280);
-		}
-
-		&:active {
-			background-color: var(--album-nav-icon-active, #3a1355);
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: 0 0 0 2px var(--album-icon-focus-ring, rgba(155, 89, 182, 0.35));
-		}
-	}
-
-	.popup-content {
-		padding: 16px;
-		max-height: 400px;
-		overflow-y: auto;
-	}
-
 	.album-list {
 		display: flex;
 		flex-direction: column;
@@ -5724,28 +5583,6 @@ input[type="checkbox"] {
 		padding-top: 16px;
 	}
 
-	.btn-create-album {
-		width: 100%;
-		padding: 12px;
-		background-color: #9b59b6;
-		color: white;
-		border: none;
-		border-radius: 8px;
-		font-size: 16px;
-		font-weight: 700;
-		font-family: futura;
-		cursor: pointer;
-		transition: all 0.2s;
-
-		&:hover {
-			background-color: #8e44ad;
-		}
-
-		.glyphicon {
-			margin-right: 6px;
-		}
-	}
-
 	.create-album-form {
 		.form-group {
 			margin-bottom: 16px;
@@ -5771,88 +5608,6 @@ input[type="checkbox"] {
 			}
 		}
 	}
-}
-
- .popup-container .popup.word-prompt-popup {
-    .word-prompt-next-steps {
-        padding: 12px 12px 20px;
-
-        h3 {
-            margin: 0 0 8px;
-            color: var(--global-text, #34244f);
-            font-size: 20px;
-            font-weight: 600;
-            letter-spacing: -.025em;
-        }
-
-        p {
-            margin: 0;
-            color: var(--global-muted, #6a568d);
-            font-size: 14px;
-            line-height: 1.65;
-            max-width: 48ch;
-        }
-    }
-
-    .word-prompt-ai-links {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-        margin-top: 24px;
-
-        a.btn {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            padding: 16px 14px;
-            border: 1px solid var(--global-card-border, #ddd2f0);
-            border-radius: 12px;
-            background: var(--global-card-bg, #fcf9ff);
-            color: var(--global-text, #34244f);
-            font-size: 14px;
-            font-weight: 600;
-            text-decoration: none;
-            transition: background .15s ease, border-color .15s ease;
-
-            svg {
-                font-size: 11px;
-                color: var(--global-muted, #6a568d);
-            }
-
-            &:hover {
-                background: var(--global-card-hover-bg, #f5effd);
-                border-color: var(--global-btn-bg, #7b5aae);
-            }
-
-            &:focus-visible {
-                outline: 2px solid var(--global-btn-bg, #7b5aae);
-                outline-offset: 3px;
-            }
-        }
-
-        @media (max-width: 420px) {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    .word-prompt-done-actions {
-        margin: 0 12px;
-        padding-top: 16px;
-        border-top: 1px solid var(--global-card-border, #ddd2f0);
-        justify-content: flex-end;
-
-        .btn {
-            padding: 8px 18px;
-            border: 1px solid var(--global-card-border, #ddd2f0);
-            border-radius: 8px;
-            background: transparent;
-            color: var(--global-text, #34244f);
-            font-weight: 500;
-
-            &:hover { background: var(--global-card-hover-bg, #f5effd); }
-        }
-    }
 }
 
 .new-words-pagination .btn {

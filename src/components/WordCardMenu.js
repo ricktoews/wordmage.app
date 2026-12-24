@@ -1,154 +1,63 @@
-import { useState, useRef, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-    faEllipsisVertical,
-    faThumbsUp,
-    faThumbsDown,
-    faFolderOpen,
     faFolder,
-    faXmark,
-    faLock,
-    faLockOpen,
     faTrashCan,
     faCopy
 } from '@fortawesome/free-solid-svg-icons';
+import { loadAlbumRows } from './albumPickerData';
 import WordsInterface from '../utils/words-interface';
 import { CONFIG } from '../config';
 import { authFetch } from '../utils/auth';
 import { copyTextToClipboard } from '../utils/page-download';
-import Popup from './Popup';
 
 function WordCardMenu(props) {
-    const { wordObj, listType, albumId, onAlbumRefresh, popupAlbums, hasMoodText, onWordLockToggle, readOnly = false } = props;
-    const [isOpen, setIsOpen] = useState(false);
-    const isBookmarked = props.isFavorite ?? WordsInterface.isWordLiked(wordObj.word);
-    const [isLocked, setIsLocked] = useState(wordObj.is_locked || false);
+    const { wordObj, listType, albumId, onAlbumRefresh, popupAlbums, readOnly = false } = props;
     const [showDeletePopup, setShowDeletePopup] = useState(false);
-    const [menuPosition, setMenuPosition] = useState('bottom');
-    const menuRef = useRef(null);
-    const buttonRef = useRef(null);
-
-    useEffect(() => {
-        function handleClickOutside(event) {
-            if (menuRef.current && !menuRef.current.contains(event.target)) {
-                setIsOpen(false);
-            }
-        }
-
-        function handleScroll() {
-            setIsOpen(false);
-        }
-
-        if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-            // Close menu on scroll
-            window.addEventListener('scroll', handleScroll, true);
-
-            // Calculate if menu should open upward or downward
-            if (buttonRef.current) {
-                const buttonRect = buttonRef.current.getBoundingClientRect();
-                const menuHeight = 250; // Approximate height of menu
-                const spaceBelow = window.innerHeight - buttonRect.bottom;
-                const spaceAbove = buttonRect.top;
-
-                // If not enough space below but more space above, open upward
-                if (spaceBelow < menuHeight && spaceAbove > spaceBelow) {
-                    setMenuPosition('top');
-                } else {
-                    setMenuPosition('bottom');
-                }
-            }
-        }
-
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            window.removeEventListener('scroll', handleScroll, true);
-        };
-    }, [isOpen]);
-
-    useEffect(() => {
-        setIsLocked(wordObj.is_locked || false);
-    }, [wordObj.is_locked]);
-
-    const toggleMenu = (e) => {
-        e.stopPropagation();
-        const newIsOpen = !isOpen;
-        setIsOpen(newIsOpen);
-
-        // Signal explicit curiosity when menu is opened.
-        if (newIsOpen && !readOnly) {
-            WordsInterface.recordWordInterestSignal(wordObj, 'menu_opened', listType);
-        }
-    };
-
     const handleCopyWord = async (e) => {
         e.stopPropagation();
-        setIsOpen(false);
         await copyTextToClipboard(wordObj.word || '');
     };
 
     const handleCopyWordDefinition = async (e) => {
         e.stopPropagation();
-        setIsOpen(false);
         const definition = wordObj.def || wordObj.definition || '';
         await copyTextToClipboard(`${wordObj.word}. ${definition}`.trim());
     };
 
-    const handleBookmark = (event) => {
-        event.stopPropagation();
-        setIsOpen(false);
-        props.onFavoriteToggle?.(event);
-    };
+    const request = useRef(null);
+    const [loadingAlbums, setLoadingAlbums] = useState(false);
+    useEffect(() => () => request.current?.abort(), []);
 
-    const handleAddToAlbum = (e) => {
+    // Keep the current dialog in place until the picker can render all rows.
+    const handleAddToAlbum = async (e) => {
         e.stopPropagation();
-        setIsOpen(false);
-        popupAlbums(wordObj, e.target);
+        if (request.current) return;
+        const controller = new AbortController();
+        request.current = controller;
+        setLoadingAlbums(true);
+        try {
+            const rows = await loadAlbumRows(controller.signal);
+            if (!controller.signal.aborted) popupAlbums(wordObj, rows);
+        } catch {
+            if (!controller.signal.aborted) window.alert('Could not load albums. Please try again.');
+        } finally {
+            request.current = null;
+            if (!controller.signal.aborted) setLoadingAlbums(false);
+        }
     };
 
     const handleRemoveFromAlbum = (e) => {
         e.stopPropagation();
-        setIsOpen(false);
         setShowDeletePopup(true);
     };
 
     const handleRemoveFromHistory = (e) => {
         e.stopPropagation();
-        setIsOpen(false);
         WordsInterface.removeFromBrowseHistory(wordObj.word);
         // Trigger a refresh via the onAlbumRefresh callback
         if (props.onAlbumRefresh) {
             props.onAlbumRefresh();
-        }
-    };
-
-    const handleToggleLock = async (e) => {
-        e.stopPropagation();
-        const newLockedState = !isLocked;
-        setIsOpen(false);
-
-        try {
-            const response = await authFetch(`${CONFIG.domain}/albums/${albumId}/words/${wordObj.id}/lock`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    is_locked: newLockedState
-                })
-            });
-
-            if (response.ok) {
-                setIsLocked(newLockedState);
-                if (onWordLockToggle) {
-                    onWordLockToggle(wordObj.id, newLockedState);
-                }
-            } else {
-                console.error('Failed to toggle lock status:', response.status);
-                alert('Failed to toggle lock status. Please try again.');
-            }
-        } catch (error) {
-            console.error('Error toggling lock status:', error);
-            alert('Error toggling lock status. Please try again.');
         }
     };
 
@@ -178,114 +87,31 @@ function WordCardMenu(props) {
         }
     };
 
-    return (
-        <div className="word-card-menu" ref={menuRef}>
-            <button
-                ref={buttonRef}
-                className="word-card-menu-button"
-                onClick={toggleMenu}
-                aria-label="Word options"
-            >
-                <FontAwesomeIcon icon={faEllipsisVertical} />
-            </button>
+    if (showDeletePopup) return <div role="group" aria-label="Confirm removal">
+        <p>Remove {wordObj.word} from this album?</p>
+        <button onClick={() => setShowDeletePopup(false)}>Cancel</button>
+        <button onClick={handleDeleteConfirm}>Remove</button>
+    </div>;
 
-            {isOpen && (
-                <div className={`word-card-menu-dropdown word-card-menu-dropdown-${menuPosition}`}>
-                    {readOnly ? (
-                        <>
-                            <button
-                                className="word-card-menu-item"
-                                onClick={handleCopyWord}
-                            >
-                                <FontAwesomeIcon icon={faCopy} />
-                                <span>Copy word</span>
-                            </button>
-                            <button
-                                className="word-card-menu-item"
-                                onClick={handleCopyWordDefinition}
-                            >
-                                <FontAwesomeIcon icon={faCopy} />
-                                <span>Copy word + definition</span>
-                            </button>
-                        </>
-                    ) : (
-                        <>
-                            {listType === 'album' && albumId && hasMoodText && (
-                                <button
-                                    className="word-card-menu-item"
-                                    onClick={handleToggleLock}
-                                >
-                                    <FontAwesomeIcon icon={isLocked ? faLockOpen : faLock} />
-                                    <span>{isLocked ? 'Unlock' : 'Lock'}</span>
-                                </button>
-                            )}
+    if (readOnly) return <>
+        <button onClick={handleCopyWord}><FontAwesomeIcon icon={faCopy} />Copy word</button>
+        <button onClick={handleCopyWordDefinition}><FontAwesomeIcon icon={faCopy} />Copy word + definition</button>
+    </>;
 
-                            <button
-                                className="word-card-menu-item"
-                                onClick={handleBookmark}
-                                disabled={props.favoritePending}
-                            >
-                                <FontAwesomeIcon icon={isBookmarked ? faThumbsDown : faThumbsUp} />
-                                <span>{isBookmarked ? 'Remove Favorite' : 'Favorite word'}</span>
-                            </button>
-
-                            <button
-                                className="word-card-menu-item"
-                                onClick={handleAddToAlbum}
-                            >
-                                <FontAwesomeIcon icon={faFolderOpen} />
-                                <span>+ Album</span>
-                            </button>
-
-                            {listType === 'album' && albumId && (
-                                <button
-                                    className="word-card-menu-item word-card-menu-item-delete"
-                                    onClick={handleRemoveFromAlbum}
-                                >
-                                    <FontAwesomeIcon icon={faFolder} />
-                                    <span>- Album</span>
-                                </button>
-
-                            )}
-
-                            {listType === 'history' && (
-                                <button
-                                    className="word-card-menu-item word-card-menu-item-delete"
-                                    onClick={handleRemoveFromHistory}
-                                >
-                                    <FontAwesomeIcon icon={faTrashCan} />
-                                    <span>Remove from History</span>
-                                </button>
-                            )}
-                        </>
-                    )}
-                </div>
-            )}
-
-            {!readOnly && createPortal(
-                <Popup isVisible={showDeletePopup} handleBackgroundClick={() => setShowDeletePopup(false)}>
-                    <div className="popup-header">
-                        <h2>Remove from Album</h2>
-                        <div className="close-icon" onClick={() => setShowDeletePopup(false)}>
-                            <FontAwesomeIcon icon={faXmark} />
-                        </div>
-                    </div>
-                    <div className="popup-body">
-                        <p>Are you sure you want to remove this word from the album?</p>
-                        <div className="button-wrapper">
-                            <button className="btn btn-default" onClick={() => setShowDeletePopup(false)}>
-                                Cancel
-                            </button>
-                            <button className="btn btn-primary" onClick={handleDeleteConfirm}>
-                                Remove
-                            </button>
-                        </div>
-                    </div>
-                </Popup>,
-                document.body
-            )}
-        </div>
-    );
+    return <>
+        {popupAlbums && <button onClick={handleAddToAlbum} disabled={loadingAlbums} aria-busy={loadingAlbums}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M2 7V5Q2 3 4 3H9L12 6H20Q22 6 22 8V18Q22 20 20 20H4Q2 20 2 18Z M12 10V16M9 13H15" />
+            </svg>
+            Add to album
+        </button>}
+        {listType === 'album' && albumId && <>
+            <button onClick={handleRemoveFromAlbum}><FontAwesomeIcon icon={faFolder} />Remove from album</button>
+        </>}
+        {listType === 'history' && <button onClick={handleRemoveFromHistory}>
+            <FontAwesomeIcon icon={faTrashCan} />Remove from History
+        </button>}
+    </>;
 }
 
 export default WordCardMenu;
