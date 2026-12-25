@@ -77,10 +77,10 @@ async function checkRoute(route, authenticated, bundle) {
         click('/');
         await waitFor(() => dom.window.document.body.textContent.includes('runtime-sample'));
         assert.equal(dom.window.document.querySelector('nav.hamburger-nav a[href="/rare-words"] span:last-child').textContent, 'Rare Words');
-        assert.deepEqual(Array.from(dom.window.document.querySelectorAll('.site-bottom-nav a,.site-bottom-nav button'), node => node.textContent), ['Random', 'Browse', 'Favorites', 'Albums', 'Share']);
+        assert.deepEqual(Array.from(dom.window.document.querySelectorAll('header.site-masthead .reader-nav a'), node => node.textContent), ['Random', 'Favorites', 'Browse', 'Albums']);
         assert.equal(dom.window.document.querySelector('.header-nav-buttons'), null);
-        const share = dom.window.document.querySelector('.site-bottom-nav button');
-        assert.equal(share.getAttribute('aria-label'), 'Share random words');
+        const share = dom.window.document.querySelector('.reader-tools button[aria-label="Share random words"]');
+        assert.ok(share, 'Random toolbar includes the share button');
         share.click();
         await waitFor(() => dom.window.document.querySelector('.popup-container'));
         const startups = calls.filter(({ request }) => request.pathname === '/loadcustom');

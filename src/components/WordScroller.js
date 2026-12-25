@@ -94,7 +94,16 @@ function WordScroller(props) {
 	}
 
 	const topRef = useRef(null);
-	const previousCount = useRef(0);
+	const previousCount = useRef(props.preparedLanding ? props.earlierCount : 0);
+	const focusAnchor = props.focusAnchor;
+	useLayoutEffect(() => {
+		if (!focusAnchor?.current) return;
+		const { row, top, active } = focusAnchor.current;
+		focusAnchor.current = null;
+		if (active?.isConnected && scrollerRef.current.contains(active)) active.focus({ preventScroll: true });
+		if (row.isConnected) window.scrollBy(0, row.getBoundingClientRect().top - top);
+	}, [visibleItems, focusAnchor]);
+
 	const items = props.hasMore === undefined ? visibleItems : props.pool.map(wordItem => ({
 		key: wordItem.id ?? wordItem.word,
 		wordItem,
@@ -177,7 +186,7 @@ function WordScroller(props) {
 			console.log('Disconnecting observer');
 			observer.disconnect();
 		};
-	}, [props.hasMore, props.isLoading, props.onLoadMore]);
+	}, [props.hasMore, props.isLoading, props.onLoadMore, props.pool]);
 
 	return (
 		<div className={`word-list-container reader-grid reader-grid-${props.listType}`}>
@@ -205,16 +214,17 @@ function WordScroller(props) {
 
 			<div
 				className="word-list-scroller"
-				style={props.listType === 'browse' ? { overflowAnchor: 'none' } : undefined}
+				style={props.listType === 'browse' || focusAnchor ? { overflowAnchor: 'none' } : undefined}
 				ref={scrollerRef}
 			>
 				{props.listType === 'browse' && <div className="reader-start" ref={topRef} aria-hidden="true" />}
 				{items.map(({ key, wordItem }) => (
-					<div key={key} className={`word-item-container ${props.wordContainerClassName?.(wordItem) || ''}`}>
+					<div key={focusAnchor ? wordItem.id : key} className={`word-item-container ${props.wordContainerClassName?.(wordItem) || ''}`}>
 						{props.renderWordMetadata && props.renderWordMetadata(wordItem)}
 						<WordEntry
 						popupAlbums={popupAlbums} popupWordShare={popupWordShare}
 						wordObj={wordItem}
+							rowAction={props.renderRowAction?.(wordItem)}
 							selectionControl={props.renderWordSelection?.(wordItem)}
 							selected={props.isWordSelected?.(wordItem)}
 							onSelectionToggle={props.onWordSelectionToggle ? () => props.onWordSelectionToggle(wordItem) : undefined}

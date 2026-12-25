@@ -603,3 +603,168 @@ body .word-detail.asking {
     }
     textarea { flex: none; height: min(100px, 20dvh); background: var(--paper); color: var(--ink); border: 1px solid var(--line); padding: 8px; }
 }
+
+body .App.reader-layout {
+    .browse-page .browse-toolbar { flex-wrap: wrap; }
+    .reader-controls, .pool-editor, .browse-page > p {
+        font: 15px/1.5 Arial, sans-serif;
+        color: var(--muted);
+    }
+    .reader-controls {
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0 16px;
+        border: 0;
+        padding: 0;
+        label { margin: 0; }
+        input:not([type=checkbox]), select {
+            min-width: 0;
+            max-width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            color: var(--cream);
+        }
+        input[type=search] { flex: 1 1 175px; }
+        input[type=number] { width: 66px; }
+        input[type=checkbox] { accent-color: var(--gold); }
+    }
+    .reader-controls button, .advanced-link {
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 8px 13px;
+        font: 14px/1.4 Arial, sans-serif;
+        color: var(--gold);
+        &:hover, &[aria-pressed=true] { background: var(--raised); border-color: var(--gold); }
+    }
+    .reader-controls button:disabled, .focus-pin:disabled, .pool-rows button:disabled { opacity: .5; cursor: default; }
+    .reader-grid .reader-lock.focus-pin[aria-pressed=true] { color: var(--gold); }
+    .pool-editor { padding: 14px; background: var(--panel); border-radius: 14px; }
+    .pool-rows {
+        max-height: 42vh;
+        overflow: auto;
+        overscroll-behavior: contain;
+        button {
+            width: 100%;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            color: var(--ink);
+            background: transparent;
+            padding: 12px 4px;
+            text-align: left;
+            border: none;
+            border-bottom: 1px solid var(--line);
+            overflow-wrap: anywhere;
+            &:hover { background: var(--raised); }
+            strong { font: bold 18px Georgia, serif; color: var(--cream); }
+            span:last-child { color: var(--gold); }
+        }
+    }
+}
+body .word-detail.asking.rehearsal .ask-topics.rehearsal-text {
+    padding: 14px 0;
+    white-space: pre-wrap;
+    user-select: text;
+    font: 14px/1.55 Arial, sans-serif;
+}
+
+body .App.reader-layout .reader-grid .word-list-scroller {
+    .word-item-container:has(.focus-pin[aria-pressed=true]) {
+        margin-left: -10px;
+        padding-left: 10px;
+        background: var(--raised);
+        box-shadow: inset 2px 0 var(--gold);
+        @media (hover: hover) {
+            &:hover { background-color: #322e41; }
+        }
+    }
+}
+
+body .App.reader-layout {
+    .favorites-toolbar-title small { color: var(--muted); font: 14px Arial, sans-serif; }
+    .focus-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        button {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 0;
+            min-height: 44px;
+            border: none;
+            background: transparent;
+            color: inherit;
+            font: 14px Arial, sans-serif;
+            &:hover:enabled { color: var(--cream); }
+            &:disabled { opacity: .5; }
+        }
+        .rehearse { color: var(--gold); font-size: 15px; }
+        small { flex-basis: 100%; padding-bottom: 10px; font: 14px/1.45 Arial, sans-serif; }
+    }
+}
+
+body .word-detail.asking.rehearsal {
+    .ask-panel { padding: 14px 22px 10px; }
+    .ask-bar { justify-content: space-between; margin: 0 -12px 7px 0; }
+    h2 { container-type: normal; flex: 1; font: bold clamp(21px, 5.8vw, 26px)/1.2 Georgia, serif; margin: 0; }
+    .ask-close { font-weight: bold; }
+    .ask-providers { justify-content: space-between; }
+    @media (max-width: 360px), (max-height: 480px) {
+        .ask-panel { padding: 6px 12px; }
+        .ask-providers a { font-size: 13px; }
+    }
+}
+
+body .App.reader-layout .app-page-content .named-album {
+    .favorites-toolbar {
+        position: static;
+        padding: 14px 0 8px;
+        .favorites-toolbar-content { min-width: 0; align-items: flex-start; }
+        .favorites-toolbar-title { font-weight: bold; overflow-wrap: anywhere; text-align: left; }
+        .moods-toolbar-actions { gap: 0; }
+        .moods-refresh-icon { width: 44px; height: 44px; }
+    }
+    .album-counts, .album-unlock {
+        display: inline-flex;
+        align-items: center;
+        text-align: left;
+        padding: 0 4px;
+        border: 0;
+        background: transparent;
+        color: var(--gold);
+        font: 14px/1.4 Arial, sans-serif;
+        min-height: 30px;
+        &[aria-expanded=true] svg { transform: rotate(180deg); }
+        &:enabled:hover { color: var(--cream); }
+    }
+    .album-description { margin: 0 0 6px; font: italic 17px/1.4 Georgia, serif; }
+    .album-unlock {
+        color: var(--ink);
+        min-height: 44px;
+        margin-bottom: 12px;
+        &:disabled { color: var(--muted); cursor: default; }
+    }
+    .album-words-container {
+        padding-top: 1px;
+        background: linear-gradient(to right, var(--gold) 32px, #494457 32px) top left / 100% 1px no-repeat;
+    }
+    .reader-grid .word-list-scroller .word-item-container:has(.reader-lock[aria-pressed=true]) {
+        padding-left: 12px;
+        background: var(--raised);
+        box-shadow: inset 2px 0 var(--gold);
+        @media (hover: hover) {
+            &:hover { background-color: #322e41; }
+        }
+    }
+}

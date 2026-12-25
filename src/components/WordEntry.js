@@ -1,3 +1,4 @@
+import { setAlbumLock } from '../utils/albumLocks';
 import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import PopupWordPrompt from './PopupWordPrompt';
@@ -26,12 +27,7 @@ function AlbumLock({ wordObj, albumId, onWordLockToggle, disabled }) {
 		if (pending || disabled) return;
 		setPending(true);
 		try {
-			const response = await authFetch(`${CONFIG.domain}/albums/${albumId}/words/${wordObj.id}/lock`, {
-				method: 'PATCH',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ is_locked: !locked })
-			});
-			if (!response.ok) throw new Error('Lock update failed');
+			await setAlbumLock(albumId, wordObj.id, !locked);
 			onWordLockToggle(wordObj.id, !locked);
 		} catch {
 			window.alert('Unable to update the word lock. Please try again.');
@@ -322,9 +318,9 @@ function WordEntry(props) {
 					<span><strong>{wordObj.word}.</strong>{' '}{wordObj.def || wordObj.definition}</span>
 					{metadataSummary && <small>{metadataSummary}</small>}
 				</button>
-				{(canLock || !!Number(wordObj.is_locked)) && <AlbumLock wordObj={wordObj} albumId={props.albumId}
-					onWordLockToggle={props.onWordLockToggle} disabled={!canLock} />}
-				{!readOnly && <button type="button" className="reader-bookmark"
+				{props.rowAction || ((canLock || !!Number(wordObj.is_locked)) && <AlbumLock wordObj={wordObj} albumId={props.albumId}
+					onWordLockToggle={props.onWordLockToggle} disabled={!canLock} />)}
+				{!readOnly && !props.rowAction && <button type="button" className="reader-bookmark"
 					aria-label={`${isFavorited ? 'Remove' : 'Add'} ${wordObj.word} ${isFavorited ? 'from' : 'to'} Favorites`}
 					aria-pressed={isFavorited} aria-busy={favoritePending} disabled={favoritePending} onClick={handleFavoriteToggle}>
 					<Bookmark saved={isFavorited} />

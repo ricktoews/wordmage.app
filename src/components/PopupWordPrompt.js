@@ -38,7 +38,7 @@ function buildPrompt(wordObj, selected) {
     return lines.join('\n\n');
 }
 
-export default function PopupWordPrompt({ wordObj, onBack, onClose }) {
+export default function PopupWordPrompt({ wordObj, onBack, onClose, rehearsal }) {
     const [selected, setSelected] = useState(initialTopics);
     const [status, setStatus] = useState('');
     const [manual, setManual] = useState('');
@@ -47,7 +47,7 @@ export default function PopupWordPrompt({ wordObj, onBack, onClose }) {
     const request = useRef(0);
 
     useLayoutEffect(() => {
-        backRef.current.focus({ preventScroll: true });
+        backRef.current?.focus({ preventScroll: true });
     }, []);
 
     useLayoutEffect(() => {
@@ -72,7 +72,7 @@ export default function PopupWordPrompt({ wordObj, onBack, onClose }) {
 
     async function copy(provider) {
         const current = ++request.current;
-        const prompt = buildPrompt(wordObj, selected);
+        const prompt = rehearsal || buildPrompt(wordObj, selected);
         let copied = false;
         try {
             copied = await copyTextToClipboard(prompt);
@@ -90,10 +90,13 @@ export default function PopupWordPrompt({ wordObj, onBack, onClose }) {
 
     return <article className="ask-panel">
         <div className="ask-bar">
-            <button ref={backRef} aria-label="Back to word details" onClick={onBack}>‹ Back</button>
-            <small>Ask AI</small>
+            {!rehearsal && <button ref={backRef} aria-label="Back to word details" onClick={onBack}>‹ Back</button>}
+            {rehearsal ? <h2>AI Rehearsal Prompt</h2> : <small>Ask AI</small>}
             <button className="ask-close" aria-label="Close prompt" onClick={onClose}>×</button>
         </div>
+        {rehearsal ?
+            <div className="ask-topics rehearsal-text" tabIndex={0} role="region" aria-label="Rehearsal text">{rehearsal}</div>
+        : <>
         <DetailHeading word={wordObj.word} />
         <div className="ask-topics" role="group" aria-label="Prompt topics">
             {topics.map(([id, name]) => <label key={id}>
@@ -101,6 +104,7 @@ export default function PopupWordPrompt({ wordObj, onBack, onClose }) {
                 <span>{name}</span>
             </label>)}
         </div>
+        </>}
         <div className="ask-providers">
             {providers.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer"
                 title={'Copy prompt and open ' + name} aria-label={'Copy prompt and open ' + name}
@@ -111,10 +115,10 @@ export default function PopupWordPrompt({ wordObj, onBack, onClose }) {
                 </svg>
             </a>)}
         </div>
-        <div className="ask-copy">
-            <button onClick={() => copy()}>Copy prompt</button>
+        {(!rehearsal || status) && <div className="ask-copy">
+            {!rehearsal && <button onClick={() => copy()}>Copy prompt</button>}
             <span role="status">{status}</span>
-        </div>
+        </div>}
         {manual && <textarea ref={manualRef} aria-label="Prompt for manual copying" readOnly value={manual} />}
     </article>;
 }

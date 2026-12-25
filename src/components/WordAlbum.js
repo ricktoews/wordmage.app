@@ -1,8 +1,11 @@
+import { setAlbumLock } from '../utils/albumLocks';
 import { ALBUM_THEMES, REMOVED_THEMES } from '../utils/themes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faRotate, faRotateLeft, faCircleInfo, faPencil, faCopy, faPuzzlePiece } from '@fortawesome/free-solid-svg-icons';
+import { faShuffle, faRotateLeft, faSliders, faPencil, faCopy, faPuzzlePiece } from '@fortawesome/free-solid-svg-icons';
+import { FocusBar, FocusPin, focusWords, useFocusOrder } from './Focus';
+import AlbumPool, { nextLayout, readIds, saveIds } from './AlbumPool';
 import WordScroller from './WordScroller';
 import { CONFIG } from '../config';
 import { authFetch } from '../utils/auth';
@@ -123,6 +126,18 @@ function WordAlbum(props) {
         return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
     });
     const albumId = props.match.params.id;
+    const focusKey = 'wordmage.focus.' + albumId;
+    const excludedKey = 'wordmage.excluded.' + albumId;
+    const sizeKey = 'wordmage.size.' + albumId;
+    const [pins, setPins] = useState(() => readIds(focusKey));
+    const [excluded, setExcluded] = useState(() => readIds(excludedKey));
+    const [size, setSize] = useState(() => {
+        const n = Number(readIds(sizeKey)[0]);
+        return Number.isInteger(n) && n > 0 && n <= 20 ? n : 20;
+    });
+    const [poolOpen, setPoolOpen] = useState(false);
+    const [unlocking, setUnlocking] = useState(false);
+    const [pool, setPool] = useState([]);
     const panelRef = useRef(null);
     const dragState = useRef(null);
 
@@ -190,10 +205,27 @@ function WordAlbum(props) {
     const fetchAlbum = async () => {
         setLoading(true);
         try {
-            const response = await authFetch(`${CONFIG.domain}/albums/${albumId}`);
+            const response = await authFetch(`${CONFIG.domain}/albums/${albumId}?include_unpositioned=true`);
+            if (!response.ok) throw new Error('Album unavailable');
             const data = await response.json();
-
-            setAlbum(data);
+            const all = data.words || [];
+            const visible = all.filter(w => w.position !== null);
+            if (data.mood_text && data.title !== 'Favorites') {
+                setPool(all);
+                // Explicitly adding a word back from the album picker restores it here too.
+                const hidden = new Set(all.filter(w => w.position === null).map(w => String(w.id)));
+                const saved = readIds(excludedKey);
+                const remaining = saved.filter(id => hidden.has(id));
+                if (saved.length !== remaining.length) saveIds(excludedKey, remaining);
+                setExcluded(remaining);
+            }
+            if (data.title === 'Favorites') {
+                const saved = readIds(focusKey);
+                const current = focusWords(visible, saved).map(w => String(w.id));
+                if (saved.length !== current.length) saveIds(focusKey, current);
+                setPins(current);
+            }
+            setAlbum({ ...data, words: visible });
         } catch (error) {
             console.error('Error fetching album:', error);
         } finally {
@@ -207,6 +239,8 @@ function WordAlbum(props) {
     };
 
     const handleWordLockToggle = (wordId, isLocked) => {
+        setPool(words => words.map(w => w.id === wordId ? { ...w, is_locked: isLocked } : w));
+        setLastRefreshSnapshot(null);
         setAlbum(prevAlbum => ({
             ...prevAlbum,
             words: prevAlbum.words.map(word =>
@@ -215,38 +249,43 @@ function WordAlbum(props) {
         }));
     };
 
-    const handleRefreshMoodWords = async () => {
-        if (!albumId) return;
+    const checkPool = async () => {
+        const response = await authFetch(`${CONFIG.domain}/albums/${albumId}?include_unpositioned=true`);
+        if (!response.ok) throw new Error('Could not verify album contents. Please try again.');
+        const { words } = await response.json();
+        const signature = rows => JSON.stringify(rows.map(w => [String(w.id), w.position, Number(w.is_locked)]));
+        if (!Array.isArray(words) || words.some(w => w.position === undefined) || signature(words) !== signature(pool)) {
+            throw new Error('Album contents changed. Reload before making changes.');
+        }
+    };
 
-        const previousWords = (album?.words || [])
-            .map((word, index) => {
-                const wordId = word.id || word._id;
-                if (!wordId) return null;
-
-                return {
-                    word_id: String(wordId),
-                    position: typeof word.position === 'number' ? word.position : (index + 1),
-                };
-            })
-            .filter(Boolean);
-
+    const saveLayout = async (ids, limit, refresh = false) => {
+        if (loading || !album?.words) return false;
         setLoading(true);
         try {
-            const response = await authFetch(`${CONFIG.domain}/albums/${albumId}/refresh`, {
-                method: 'POST',
+            await checkPool();
+            const words = nextLayout(pool, ids, limit, refresh);
+            if (!words.length) throw new Error('Restore a word from Excluded before refreshing.');
+            const response = await authFetch(`${CONFIG.domain}/albums/${albumId}/words`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ words })
             });
-            if (!response.ok) {
-                throw new Error(`Failed to refresh album: ${response.status}`);
+            if (!response.ok) throw new Error('Could not save the displayed words. Please reload and try again.');
+            if (!refresh) {
+                saveIds(excludedKey, ids);
+                saveIds(sizeKey, [limit]);
+                setSize(limit);
+                setExcluded(ids);
             }
-
+            setLastRefreshSnapshot(refresh ? {
+                words: album.words.map(w => ({ word_id: String(w.id), position: w.position })),
+                createdAt: Date.now()
+            } : null);
             await fetchAlbum();
-            const nextSnapshot = {
-                words: previousWords,
-                createdAt: Date.now(),
-            };
-            setLastRefreshSnapshot(nextSnapshot);
+            return true;
         } catch (error) {
-            console.error('Error refreshing mood words:', error);
+            window.alert(error.message);
+            return false;
         } finally {
             setLoading(false);
         }
@@ -259,6 +298,7 @@ function WordAlbum(props) {
 
         setLoading(true);
         try {
+            await checkPool();
             const restoreResponse = await authFetch(`${CONFIG.domain}/albums/${albumId}/words`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
@@ -274,21 +314,11 @@ function WordAlbum(props) {
                 throw new Error(`Failed restoring album words: ${restoreResponse.status}`);
             }
 
-            const restoredAlbum = await restoreResponse.json().catch(() => null);
-
-            if (restoredAlbum?.words && Array.isArray(restoredAlbum.words)) {
-                setAlbum((prevAlbum) => ({
-                    ...prevAlbum,
-                    ...restoredAlbum,
-                }));
-            } else {
-                await fetchAlbum();
-            }
-
+            await fetchAlbum();
             setLastRefreshSnapshot(null);
         } catch (error) {
             console.error('Error undoing mood refresh:', error);
-            alert('Failed to undo refresh. Ensure the server supports PUT /albums/:id/words with a words array of { word_id, position } objects.');
+            alert(error.message);
         } finally {
             setLoading(false);
         }
@@ -412,6 +442,29 @@ function WordAlbum(props) {
         return album.words;
     }, [album?.words, favoritesSortMode, isFavoritesAlbum]);
 
+    const thematic = !!album?.mood_text && !isFavoritesAlbum;
+    const locked = pool.filter(word => Number(word.is_locked));
+    const busy = loading || unlocking;
+
+    async function unlockAll() {
+        if (busy || !locked.length) return;
+        setUnlocking(true);
+        try {
+            const results = await Promise.allSettled(locked.map(async word => {
+                await setAlbumLock(albumId, word.id, false);
+                handleWordLockToggle(word.id, false);
+            }));
+            if (results.some(result => result.status === 'rejected')) {
+                window.alert('Some words could not be unlocked. Please try again.');
+            }
+        } finally {
+            setUnlocking(false);
+        }
+    }
+
+    const focused = focusWords(displayedWords, pins);
+    const focusedIds = focused.map(w => String(w.id));
+    const { ordered, hold, anchor, clear } = useFocusOrder(displayedWords, pins, isFavoritesAlbum);
     const wordListVersion = displayedWords.map(word => word.id || word.word).join('|') || 'empty';
 
     const createShareSnapshot = useCallback(async () => {
@@ -485,26 +538,19 @@ function WordAlbum(props) {
     }, [setMastheadShareConfig, mastheadShareConfig]);
 
     return (
-        <div className={`word-list-page-container album-content-page album-theme-${albumTheme}${(!isFavoritesAlbum && album?.title) ? ' album-has-subtitle' : ''}`}>
+        <div className={`word-list-page-container album-content-page album-theme-${albumTheme}${(!isFavoritesAlbum && album?.title) ? ' named-album' : ''}`}>
             <div className="favorites-toolbar">
                 <div className="favorites-toolbar-content">
-                    <div className="favorites-toolbar-title">
-                        {isFavoritesAlbum ? 'Favorites' : 'Word Album'}
-                    </div>
-                    {album?.title && !isFavoritesAlbum && (
-                        <div className="album-title-subtitle">
-                            <span>{album.title}</span>
-                            <button
-                                type="button"
-                                className="album-title-info-button"
-                                onClick={() => setShowAlbumInfo(prev => !prev)}
-                                title="Album info"
-                                aria-label="Album info"
-                            >
-                                <FontAwesomeIcon icon={faCircleInfo} className="album-title-info-icon" />
-                            </button>
-                        </div>
-                    )}
+                    <h1 className="favorites-toolbar-title">
+                        {isFavoritesAlbum ? <>Favorites <small>({displayedWords.length})</small></> : album?.title}
+                    </h1>
+                    {thematic && <button className="album-counts" aria-expanded={poolOpen}
+                        disabled={busy} onClick={() => setPoolOpen(open => !open)}>
+                        {displayedWords.length} shown · {pool.length - excluded.length} in pool
+                        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                            <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" />
+                        </svg>
+                    </button>}
                 </div>
                 <div className="moods-toolbar-actions">
                     {isFavoritesAlbum && (
@@ -521,7 +567,10 @@ function WordAlbum(props) {
                         <button
                             type="button"
                             className="favorites-sort-toggle"
-                            onClick={() => setFavoritesSortMode(prev => (prev === 'random' ? 'alphabetical' : 'random'))}
+                            onClick={() => {
+                                clear();
+                                setFavoritesSortMode(prev => (prev === 'random' ? 'alphabetical' : 'random'));
+                            }}
                             title={`Switch to ${favoritesSortMode === 'random' ? 'alphabetical' : 'random'} order`}
                             aria-label={`Switch to ${favoritesSortMode === 'random' ? 'alphabetical' : 'random'} order`}
                         >
@@ -534,27 +583,39 @@ function WordAlbum(props) {
                             onClick={handleUndoMoodRefresh}
                             title="Undo last refresh"
                             aria-label="Undo last refresh"
-                            disabled={loading}
+                            disabled={busy}
                         >
                             <FontAwesomeIcon icon={faRotateLeft} />
                         </button>
                     )}
-                    {album?.mood_text && (
+                    {album?.mood_text && !isFavoritesAlbum && (
                         <button
                             className="moods-refresh-icon"
-                            onClick={handleRefreshMoodWords}
-                            title="Refresh album words"
-                            aria-label="Refresh album words"
-                            disabled={loading}
+                            onClick={() => saveLayout(excluded, size, true)}
+                            title="Shuffle album words"
+                            aria-label="Shuffle album words"
+                            disabled={busy}
                         >
-                            <FontAwesomeIcon icon={faRotate} />
+                            <FontAwesomeIcon icon={faShuffle} />
+                        </button>
+                    )}
+                    {album?.title && !isFavoritesAlbum && (
+                        <button className="moods-refresh-icon" title="Album settings" aria-label="Album settings"
+                            aria-expanded={showAlbumInfo} onClick={() => setShowAlbumInfo(open => !open)}>
+                            <FontAwesomeIcon icon={faSliders} />
                         </button>
                     )}
                 </div>
             </div>
 
-            {album?.mood_text && <p className="album-description">{album.mood_text}</p>}
-            <div className="album-words-container">
+            {thematic && <p className="album-description">{album.mood_text}</p>}
+            {isFavoritesAlbum && <FocusBar words={focused} />}
+            {thematic && poolOpen && <AlbumPool words={pool} excluded={excluded} onClose={() => setPoolOpen(false)}
+                busy={busy} size={size} onSave={saveLayout} />}
+            {thematic && <button className="album-unlock" onClick={unlockAll} disabled={busy || !locked.length}>
+                {unlocking ? 'Unlocking…' : 'Unlock all'}
+            </button>}
+            <div className="album-words-container" inert={unlocking ? '' : undefined}>
                 {loading ? (
                     <div className="loading">Loading album...</div>
                 ) : album && album.words && displayedWords.length === 0 ? (
@@ -571,7 +632,10 @@ function WordAlbum(props) {
                 ) : album && album.words ? (
                     <WordScroller
                         key={`album-${albumId}-${wordListVersion}`}
-                        pool={displayedWords}
+                        pool={ordered}
+                        focusAnchor={isFavoritesAlbum ? anchor : undefined}
+                        renderRowAction={isFavoritesAlbum ? word => <FocusPin word={word} ids={focusedIds}
+                            onChange={(ids, row) => { hold(word, row); setPins(ids); saveIds(focusKey, ids); }} /> : undefined}
                         startingNdx={0}
                         listType={'album'}
                         albumTitle={album.title} albumId={albumId}

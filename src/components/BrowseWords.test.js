@@ -22,6 +22,9 @@ beforeEach(() => {
 	};
 	window.scrollTo = jest.fn();
 	window.scrollBy = jest.fn();
+	jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+		return { top: this.offsetTop - 50, height: 50 };
+	});
 	jest.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function () {
 		return Array.from(this.parentElement.children).indexOf(this) * 50;
 	});
@@ -46,7 +49,7 @@ test('random jump keeps its landing row while paging in both directions', async 
 	await screen.findByText('word0');
 	await act(async () => { fireEvent.click(screen.getByTitle('Jump to a random location')); });
 	await screen.findByText('word10');
-	expect(window.scrollBy).toHaveBeenCalledWith(0, 1500);
+	expect(window.scrollBy).toHaveBeenCalledWith(0, 1500 - (window.innerHeight - 50) / 2);
 	const landing = screen.getByText('word40');
 	await act(async () => observers.top([{ isIntersecting: true }]));
 	expect(window.scrollBy).toHaveBeenLastCalledWith(0, 500);
@@ -72,7 +75,7 @@ test('successive jumps isolate earlier rows and Browse resets to the first page'
 	window.scrollBy.mockClear();
 	await act(async () => { fireEvent.click(screen.getByTitle('Jump to a random location')); });
 	await screen.findByText('word10');
-	expect(window.scrollBy).toHaveBeenCalledWith(0, 1500);
+	expect(window.scrollBy).toHaveBeenCalledWith(0, 1500 - (window.innerHeight - 50) / 2);
 	expect(getOrderedWords).toHaveBeenCalledTimes(1);
 	await act(async () => oldObserver([{ isIntersecting: true }]));
 	expect(rows()).toEqual(words.slice(10, 45).map(item => item.word));
@@ -102,4 +105,62 @@ test('live prefix stops at the end of the matching range', async () => {
 	expect(screen.queryByText('cat')).toBeNull();
 	expect(screen.queryByText('Later words')).toBeNull();
 	expect(screen.getByRole('status')).toHaveTextContent('1 shown');
+});
+
+test('random jump holds the current list until it can center the word below the sticky alphabet without a top reset', async () => {
+	let resolvePage;
+	const words = [{ id: 1, word: 'apple' }, { id: 2, word: 'zebra' }];
+	getOrderedWords.mockResolvedValue(words);
+	getWordsPage.mockResolvedValueOnce({ words: [words[0]], has_more: false })
+		.mockImplementationOnce(() => new Promise(resolve => { resolvePage = resolve; }));
+	const { container } = renderBrowse();
+	const original = await screen.findByText('apple');
+	window.scrollTo.mockClear();
+	window.scrollBy.mockClear();
+	jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 410, height: 90 });
+	jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(150);
+	const style = document.createElement('style');
+	style.textContent = '.alphabet { position: sticky; top: 44px; }';
+	document.head.appendChild(style);
+	try {
+		await act(async () => { fireEvent.click(screen.getByTitle('Jump to a random location')); });
+		expect(screen.getByText('apple')).toBe(original);
+		expect(window.scrollBy).not.toHaveBeenCalled();
+		await act(async () => resolvePage({ words: [words[1]], has_more: false }));
+		expect(container.querySelector('.jump-target')).toHaveTextContent('zebra');
+		expect(window.scrollTo).not.toHaveBeenCalled();
+		expect(window.scrollBy).toHaveBeenCalledTimes(1);
+		expect(window.scrollBy).toHaveBeenCalledWith(0, 410 + 45 - (window.innerHeight + 194) / 2);
+	} finally {
+		style.remove();
+	}
+});
+
+test('letter jumps keep the list visible, honor the latest tap and align All and letters below the alphabet', async () => {
+	const apple = { id: 1, word: 'apple' };
+	const pear = { id: 2, word: 'pear' };
+	const plum = { id: 3, word: 'plum' };
+	let finishPrevious;
+	getOrderedWords.mockResolvedValue([apple, pear, plum]);
+	getWordsPage.mockResolvedValueOnce({ words: [apple], has_more: false })
+		.mockImplementationOnce(() => new Promise(resolve => { finishPrevious = resolve; }))
+		.mockResolvedValueOnce({ words: [pear, plum], has_more: false })
+		.mockResolvedValueOnce({ words: [apple], has_more: false });
+	const { container } = renderBrowse();
+	const original = await screen.findByText('apple');
+	window.scrollTo.mockClear();
+	jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 410, height: 90 });
+	jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(150);
+	fireEvent.click(screen.getByText('B'));
+	expect(screen.getByText('apple')).toBe(original);
+	await act(async () => fireEvent.click(screen.getByText('P')));
+	expect(getWordsPage).toHaveBeenLastCalledWith({ starts_with: 'p' });
+	await act(async () => finishPrevious({ words: [apple], has_more: false }));
+	expect(container.querySelector('.jump-target')).toHaveTextContent('pear');
+	expect(window.scrollBy).toHaveBeenLastCalledWith(0, 260);
+	await act(async () => fireEvent.click(screen.getByText('All')));
+	expect(screen.queryByText('pear')).toBeNull();
+	expect(window.scrollBy).toHaveBeenCalledTimes(2);
+	expect(window.scrollBy).toHaveBeenLastCalledWith(0, 260);
+	expect(window.scrollTo).not.toHaveBeenCalled();
 });

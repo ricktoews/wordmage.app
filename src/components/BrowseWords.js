@@ -1,5 +1,6 @@
+import AdvancedSearch from './AdvancedSearch';
 import { ALBUM_THEMES } from '../utils/themes';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRandom } from '@fortawesome/free-solid-svg-icons';
@@ -30,15 +31,27 @@ function dictionary(cache) {
 }
 
 function BrowseWords(props) {
-	// Only the ordered dictionary is shared across navigation entries.
+	// Hand the prepared page to the next route without storing dictionary data in browser history.
+	const pendingJump = useRef(null);
 	const orderedWords = useRef(null);
-	return <BrowseList key={props.location.key || props.location.pathname} {...props} orderedWords={orderedWords} />;
+	if (new URLSearchParams(props.location.search).has('advanced')) {
+		return <AdvancedSearch {...props} getDictionary={() => dictionary(orderedWords)} />;
+	}
+	return <BrowseList key={props.location.key || props.location.pathname} {...props} pendingJump={pendingJump} orderedWords={orderedWords} />;
+}
+
+function precedingWords(words, first) {
+	const end = first ? words.findIndex(item => String(item.id) === String(first.id)) : words.length;
+	return end > 0 ? { words, start: Math.max(0, end - listIncrement), end } : null;
 }
 
 function BrowseList(props) {
-
-
-	const [wordObjList, setWordObjList] = useState([]);
+	const { pendingJump } = props;
+	const [landing] = useState(() => props.location.state?.browseJump ? pendingJump.current : null);
+	const prepared = useRef(landing);
+	const alphabet = useRef(null);
+	const [jumping, setJumping] = useState(false);
+	const [wordObjList, setWordObjList] = useState(landing?.page.words || []);
 	const [query, setQuery] = useState('');
 	const [prefix, setPrefix] = useState('');
 	const [failed, setFailed] = useState(false);
@@ -48,9 +61,9 @@ function BrowseList(props) {
 		const timer = setTimeout(() => { setPrefix(query.trim().toLowerCase()); }, 180);
 		return () => clearTimeout(timer);
 	}, [query]);
-	const [hasMore, setHasMore] = useState(false);
-	const [nextCursor, setNextCursor] = useState(null);
-	const [isLoading, setIsLoading] = useState(true);
+	const [hasMore, setHasMore] = useState(landing?.page.has_more || false);
+	const [nextCursor, setNextCursor] = useState(landing?.page.next_cursor || null);
+	const [isLoading, setIsLoading] = useState(!landing);
 	const [albumTheme, setAlbumTheme] = useState(() => {
 		if (typeof window === 'undefined') {
 			return 'classic';
@@ -61,14 +74,30 @@ function BrowseList(props) {
 	});
 
 	const { orderedWords } = props;
-	const [earlier, setEarlier] = useState(null);
+	const [earlier, setEarlier] = useState(landing?.earlier || null);
 	const generation = useRef(0);
+
+	useLayoutEffect(() => {
+		if (!landing) return;
+		pendingJump.current = null;
+		const bar = alphabet.current;
+		const row = bar.parentElement.querySelector('.jump-target') || bar.parentElement.querySelector('.word-item-container');
+		if (!row) return;
+		const top = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight;
+		const rect = row.getBoundingClientRect();
+		// Keep the headword visible even when a definition fills the reading area.
+		const spaceAbove = landing.random ? Math.max(0, (window.innerHeight - top - rect.height) / 2) : 0;
+		window.scrollBy(0, rect.top - top - spaceAbove);
+	}, [landing, pendingJump]);
 
 	// The page endpoint only supports forward cursors. Reuse the server's
 	// alphabetical order so accents and punctuation sort the same in both directions.
 	useEffect(() => {
 		const request = ++generation.current;
 		const current = () => request === generation.current;
+		setJumping(false);
+		if (prefix) prepared.current = null;
+		if (prepared.current) return () => { generation.current = request + 1; };
 		window.scrollTo(0, 0);
 		setEarlier(null);
 		setIsLoading(true);
@@ -86,10 +115,7 @@ function BrowseList(props) {
 			const first = response.words[0];
 			dictionary(orderedWords).then(words => {
 				if (!current()) return;
-				const end = first ? words.findIndex(item => String(item.id) === String(first.id)) : words.length;
-				if (end <= 0) return;
-				const start = Math.max(0, end - listIncrement);
-				setEarlier({ words, start, end });
+				setEarlier(precedingWords(words, first));
 			}).catch(error => console.error('Error loading earlier words:', error));
 		}).catch(() => { if (current()) setFailed(true); })
 			.finally(() => { if (current()) setIsLoading(false); });
@@ -158,15 +184,37 @@ function BrowseList(props) {
 		};
 	}, []);
 
-	const handleRandomJump = async () => {
+	const latestJump = useRef(0);
+	const jumpTo = async letter => {
+		const random = letter === undefined;
+		const jump = ++latestJump.current;
 		const request = generation.current;
+		const current = () => request === generation.current && jump === latestJump.current;
+		setJumping(true);
 		try {
-			const words = await dictionary(orderedWords);
-			if (request !== generation.current || !words.length) return;
-			const target = words[Math.floor(Math.random() * words.length)];
-			props.history.push('/browse/' + encodeURIComponent(target.word));
+			let target = letter;
+			if (random) {
+				const words = await dictionary(orderedWords);
+				if (!current() || !words.length) return;
+				target = words[Math.floor(Math.random() * words.length)].word;
+			}
+			const firstPage = !target || target === 'a';
+			const [page, words] = await Promise.all([
+				getWordsPage({ starts_with: target || 'a' }),
+				firstPage ? null : dictionary(orderedWords).catch(() => null)
+			]);
+			if (!current()) return;
+			if (!page.words.length) {
+				setFailed(true);
+				return;
+			}
+			const earlier = words ? precedingWords(words, page.words[0]) : null;
+			pendingJump.current = { page, earlier, random };
+			props.history.push(target ? '/browse/' + encodeURIComponent(target) : '/browse', { browseJump: true });
 		} catch {
-			if (request === generation.current) setFailed(true);
+			if (current()) setFailed(true);
+		} finally {
+			if (current()) setJumping(false);
 		}
 	};
 
@@ -180,15 +228,16 @@ function BrowseList(props) {
 					<input type="search" aria-label="Filter by prefix" autoCapitalize="off" className="partial-word"
 						value={query} onChange={event => setQuery(event.target.value)} placeholder="Starts with…" />
 				</div>
+				<button className="advanced-link" onClick={() => props.history.push('/browse?advanced=1')}>Advanced search</button>
 				<span className="browse-count" role="status">{failed ? 'Could not load words' : isLoading ? 'Loading…' : pool.length + ' shown'}</span>
 			</div>
-			<nav className="alphabet" aria-label="Jump to letter">
+			<nav ref={alphabet} className="alphabet" aria-label="Jump to letter">
 				{['All', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(label => {
 					const letter = label === 'All' ? '' : label.toLowerCase();
 					return <button key={label} aria-pressed={active === letter}
-						onClick={() => props.history.push('/browse' + (letter ? '/' + letter : ''))}>{label}</button>;
+						onClick={() => jumpTo(letter)}>{label}</button>;
 				})}
-				<button className="random-jump" onClick={handleRandomJump} title="Jump to a random location">
+				<button className="random-jump" disabled={jumping} onClick={() => jumpTo()} title="Jump to a random location">
 					<FontAwesomeIcon icon={faRandom} />
 				</button>
 			</nav>
@@ -196,6 +245,7 @@ function BrowseList(props) {
 			<WordScroller
 				pool={pool}
 				wordContainerClassName={item => !prefix && start && item === wordObjList[0] ? 'jump-target' : ''}
+				preparedLanding={!!landing}
 				earlierCount={earlier ? earlier.end - earlier.start : 0}
 				startingNdx={0}
 				listType={'browse'}

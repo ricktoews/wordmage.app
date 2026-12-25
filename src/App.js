@@ -181,9 +181,10 @@ function App(props) {
     const accountRef = useRef(null);
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
     useEffect(() => {
-        if (window.scrollY && !props.location.hash) window.scrollTo(0, 0);
+        // Browse positions a prepared jump before the first paint.
+        if (window.scrollY && !props.location.hash && !props.location.state?.browseJump) window.scrollTo(0, 0);
         setAccountMenuOpen(false);
-    }, [props.location.pathname, props.location.hash]);
+    }, [props.location.pathname, props.location.hash, props.location.state?.browseJump]);
 
     const isMenuOpen = hamburgerClass.includes('hamburger-on');
 
@@ -550,7 +551,7 @@ function App(props) {
                         />)} />
                         <Route exact path='/unscramble/:word' render={props => <UnscrambleGame />} />
                         <Route exact path='/unscramble' render={props => <UnscrambleGame />} />
-                        <Route exact path="/browse/:start?" render={props => (<BrowseWords
+                        <Route exact path="/browse/:start?" render={props => (<BrowseWords isAdmin={isAdmin}
                             onAIExplain={handleAIExplain}
                         />)} />
                         <Route exact path="/collective-nouns/:categorySlug?" render={({ match }) => <CollectivePage appHeader key={match.params.categorySlug || 'all'} categorySlug={match.params.categorySlug} />} />
