@@ -28,6 +28,7 @@ yarn-error.log*
 
 # Local Netlify folder
 .netlify
+/deno.lock
 
 # Collective Noun Category original images
 /public/collective/*.png
