@@ -17,3 +17,26 @@ test('an empty training room links to practice setup', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Set up training' }));
   expect(screen.getByPlaceholderText('Enter word')).toBeInTheDocument();
 });
+
+test('the picker updates the body palette for portals and persists across mounts', () => {
+  const settings = <MemoryRouter initialEntries={['/settings']}><App /></MemoryRouter>;
+  const { unmount } = render(settings);
+  try {
+    for (const theme of ['paper', 'ink', 'classic', 'fogbound']) {
+      const swatch = document.querySelector(`.theme-swatch[data-theme="${theme}"]`);
+      fireEvent.click(swatch.closest('button'));
+      expect(document.body).toHaveAttribute('data-theme', theme);
+      expect(localStorage.getItem('wordmage.albumTheme')).toBe(theme);
+    }
+    unmount();
+    expect(document.body).not.toHaveAttribute('data-theme');
+    render(settings);
+    expect(document.body).toHaveAttribute('data-theme', 'fogbound');
+
+    localStorage.setItem('wordmage.albumTheme', 'ink');
+    fireEvent(window, new StorageEvent('storage', { key: 'wordmage.albumTheme' }));
+    expect(document.body).toHaveAttribute('data-theme', 'ink');
+  } finally {
+    localStorage.removeItem('wordmage.albumTheme');
+  }
+});

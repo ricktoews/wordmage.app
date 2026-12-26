@@ -1,5 +1,4 @@
 import { setAlbumLock } from '../utils/albumLocks';
-import { ALBUM_THEMES, REMOVED_THEMES } from '../utils/themes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -11,8 +10,6 @@ import { CONFIG } from '../config';
 import { authFetch } from '../utils/auth';
 import Popup from './Popup';
 import PopupListShare from './PopupListShare';
-
-const GLOBAL_HEADER_THEME_CLASSES = [...ALBUM_THEMES, ...REMOVED_THEMES].map(theme => `album-theme-global-${theme}`);
 
 function getRefreshUndoStorageKey(albumId) {
     return `wordmage.albumRefreshUndo.${albumId}`;
@@ -117,14 +114,6 @@ function WordAlbum(props) {
     const [copyToast, setCopyToast] = useState(false);
     const [favoritesSortMode, setFavoritesSortMode] = useState('random');
     const [lastRefreshSnapshot, setLastRefreshSnapshot] = useState(null);
-    const [albumTheme, setAlbumTheme] = useState(() => {
-        if (typeof window === 'undefined') {
-            return 'classic';
-        }
-
-        const savedTheme = window.localStorage.getItem('wordmage.albumTheme');
-        return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
-    });
     const albumId = props.match.params.id;
     const focusKey = 'wordmage.focus.' + albumId;
     const excludedKey = 'wordmage.excluded.' + albumId;
@@ -140,51 +129,6 @@ function WordAlbum(props) {
     const [pool, setPool] = useState([]);
     const panelRef = useRef(null);
     const dragState = useRef(null);
-
-    useEffect(() => {
-        if (typeof window === 'undefined') {
-            return undefined;
-        }
-
-        const syncAlbumTheme = (themeOverride) => {
-            const storedTheme = themeOverride || window.localStorage.getItem('wordmage.albumTheme');
-            setAlbumTheme(ALBUM_THEMES.includes(storedTheme) ? storedTheme : 'classic');
-        };
-
-        const handleAlbumThemeChanged = (event) => {
-            syncAlbumTheme(event?.detail?.theme);
-        };
-
-        const handleStorage = (event) => {
-            if (event.key === 'wordmage.albumTheme') {
-                syncAlbumTheme();
-            }
-        };
-
-        window.addEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-        window.addEventListener('storage', handleStorage);
-
-        return () => {
-            window.removeEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-            window.removeEventListener('storage', handleStorage);
-        };
-    }, []);
-
-    useEffect(() => {
-        if (typeof document === 'undefined') {
-            return undefined;
-        }
-
-        const { body } = document;
-        body.classList.add('album-theme-global-active');
-        GLOBAL_HEADER_THEME_CLASSES.forEach((themeClass) => body.classList.remove(themeClass));
-        body.classList.add(`album-theme-global-${albumTheme}`);
-
-        return () => {
-            body.classList.remove('album-theme-global-active');
-            GLOBAL_HEADER_THEME_CLASSES.forEach((themeClass) => body.classList.remove(themeClass));
-        };
-    }, [albumTheme]);
 
     useEffect(() => {
         if (albumId) {
@@ -232,7 +176,6 @@ function WordAlbum(props) {
             setLoading(false);
         }
     };
-
 
     const handleToUnscramble = () => {
         props.history.push('/unscramble');
@@ -538,7 +481,7 @@ function WordAlbum(props) {
     }, [setMastheadShareConfig, mastheadShareConfig]);
 
     return (
-        <div className={`word-list-page-container album-content-page album-theme-${albumTheme}${(!isFavoritesAlbum && album?.title) ? ' named-album' : ''}`}>
+        <div className={`word-list-page-container album-content-page${(!isFavoritesAlbum && album?.title) ? ' named-album' : ''}`}>
             <div className="favorites-toolbar">
                 <div className="favorites-toolbar-content">
                     <h1 className="favorites-toolbar-title">
@@ -662,7 +605,7 @@ function WordAlbum(props) {
             <Popup
                 isVisible={showSharePopup}
                 handleBackgroundClick={() => setShowSharePopup(false)}
-                className={`list-share-popup album-theme-${albumTheme}`}
+                className="list-share-popup"
             >
                 <PopupListShare
                     title={isFavoritesAlbum ? 'Share Favorites' : `Share ${album?.title || 'Word Album'}`}

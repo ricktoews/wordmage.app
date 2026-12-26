@@ -1,4 +1,3 @@
-import { ALBUM_THEMES } from '../utils/themes';
 import { useEffect, useState } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -6,7 +5,6 @@ import { faEllipsisVertical, faXmark, faPlus, faThumbsUp, faLeaf } from '@fortaw
 import { CONFIG } from '../config';
 import { authFetch } from '../utils/auth';
 import Popup from './Popup';
-
 
 function randomizeWords(array) {
     const shuffled = [...array];
@@ -54,42 +52,9 @@ function Albums(props) {
     const [createTitle, setCreateTitle] = useState('');
     const [moodPrompt, setMoodPrompt] = useState('');
     const [isCreating, setIsCreating] = useState(false);
-    const [albumTheme, setAlbumTheme] = useState(() => {
-        if (typeof window === 'undefined') {
-            return 'classic';
-        }
-
-        const savedTheme = window.localStorage.getItem('wordmage.albumTheme');
-        return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
-    });
 
     useEffect(() => {
         fetchAlbums();
-    }, []);
-
-    useEffect(() => {
-        const syncAlbumTheme = (themeOverride) => {
-            const storedTheme = themeOverride || window.localStorage.getItem('wordmage.albumTheme');
-            setAlbumTheme(ALBUM_THEMES.includes(storedTheme) ? storedTheme : 'classic');
-        };
-
-        const handleAlbumThemeChanged = (event) => {
-            syncAlbumTheme(event?.detail?.theme);
-        };
-
-        const handleStorage = (event) => {
-            if (event.key === 'wordmage.albumTheme') {
-                syncAlbumTheme();
-            }
-        };
-
-        window.addEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-        window.addEventListener('storage', handleStorage);
-
-        return () => {
-            window.removeEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-            window.removeEventListener('storage', handleStorage);
-        };
     }, []);
 
     const fetchAlbums = async () => {
@@ -322,7 +287,7 @@ function Albums(props) {
     const visibleAlbums = albums.filter(album => album.title !== 'Favorites' && album.title !== 'Learn');
 
     return (
-        <div className={`word-list-page-container album-content-page albums-page album-theme-${albumTheme}`}>
+        <div className="word-list-page-container album-content-page albums-page">
             <div className="favorites-toolbar">
                 <div className="favorites-toolbar-title">Albums</div>
                 <div className="favorites-toolbar-actions">
@@ -353,7 +318,7 @@ function Albums(props) {
                                 <div
                                     key={album.id}
                                     className="album-item"
-                                    style={{ '--album-color': ['#f2ca8b', '#9ccfc1', '#b3b2ee', '#e3a9ad'][album.id % 4] }}
+                                    style={{ '--album-color': ['var(--accent)', 'var(--success)', 'var(--secondary-accent)', 'var(--danger)'][album.id % 4] }}
                                 >
                                     <button className="album-open" onClick={() => handleAlbumClick(album.id)}>
                                         <small>{album.mood_text?.trim() ? 'Thematic' : 'Manual'} · {album.word_count} {album.word_count === 1 ? 'word' : 'words'}</small>
@@ -465,7 +430,7 @@ function Albums(props) {
                 </div>
             </Popup>
 
-            <Popup isVisible={showCreatePopup} handleBackgroundClick={() => !isCreating && setShowCreatePopup(false)} className="themed-header-popup">
+            <Popup isVisible={showCreatePopup} handleBackgroundClick={() => !isCreating && setShowCreatePopup(false)}>
                 <div className="popup-header">
                     <h2>Create Album</h2>
                     <div className="close-icon" onClick={() => !isCreating && setShowCreatePopup(false)}>

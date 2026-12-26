@@ -1,5 +1,5 @@
 import { appRoutes } from './public-content/pages.mjs';
-import { ALBUM_THEMES, REMOVED_THEMES } from './utils/themes';
+import ThemeProvider from './components/ThemeProvider';
 import { useEffect, useState, useRef, useContext, useMemo, useCallback } from 'react';
 import { Switch, Route, Redirect, matchPath, withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -61,11 +61,11 @@ import { ADMIN_ID } from './config';
 import { getInboxWords } from './utils/api';
 import { navigatePublicLink } from './utils/public-navigation';
 
+import './styles/themes.scss';
 import './App.scss';
 import './components/Reader.scss';
 import './components/Workspace.scss';
 
-const GLOBAL_THEME_CLASSES = [...ALBUM_THEMES, ...REMOVED_THEMES].map((theme) => `album-theme-global-${theme}`);
 const CONTEXTUAL_HELP_HINTS = [
     {
         id: 'random-share-button-v1',
@@ -80,15 +80,6 @@ const CONTEXTUAL_HELP_HINTS = [
         text: 'Refresh the Random page whenever you want a fresh selection of words.'
     }
 ];
-
-const getAlbumThemeFromStorage = () => {
-    if (typeof window === 'undefined') {
-        return 'classic';
-    }
-
-    const storedTheme = window.localStorage.getItem('wordmage.albumTheme');
-    return ALBUM_THEMES.includes(storedTheme) ? storedTheme : 'classic';
-};
 
 const workspaceRoutes = appRoutes.filter(path => !path.startsWith('/browse') && !path.startsWith('/shared/'));
 
@@ -248,41 +239,6 @@ function App(props) {
     useEffect(() => {
         document.addEventListener('click', handleDocumentClicked, true);
     }, []);
-
-    useEffect(() => {
-        const syncThemeUIFromStorage = (themeOverride) => {
-            const theme = themeOverride || getAlbumThemeFromStorage();
-
-            if (typeof document !== 'undefined') {
-                const { body } = document;
-                body.classList.add('album-theme-global-active');
-                GLOBAL_THEME_CLASSES.forEach((themeClass) => body.classList.remove(themeClass));
-                body.classList.add(`album-theme-global-${theme}`);
-            }
-        };
-
-        const handleAlbumThemeChanged = (event) => {
-            const nextTheme = event?.detail?.theme;
-            syncThemeUIFromStorage(nextTheme);
-        };
-
-        const handleStorage = (event) => {
-            if (event.key === 'wordmage.albumTheme') {
-                syncThemeUIFromStorage();
-            }
-        };
-
-        // Re-sync on route changes so theme classes remain applied outside WordAlbum.
-        syncThemeUIFromStorage();
-
-        window.addEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-        window.addEventListener('storage', handleStorage);
-
-        return () => {
-            window.removeEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-            window.removeEventListener('storage', handleStorage);
-        };
-    }, [props.location.pathname]);
 
     const navToRandom = () => {
         var history = props.history;
@@ -619,4 +575,8 @@ function App(props) {
     );
 }
 
-export default withRouter(App);
+const RoutedApp = withRouter(App);
+
+export default function ThemedApp(props) {
+    return <ThemeProvider><RoutedApp {...props} /></ThemeProvider>;
+}

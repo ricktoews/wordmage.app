@@ -95,7 +95,7 @@ function SharedAlbum(props) {
 	};
 
 	return (
-		<div className="word-list-page-container album-content-page album-theme-classic shared-album-page">
+		<div className="word-list-page-container album-content-page shared-album-page">
 			<div className="favorites-toolbar">
 				<div className="favorites-toolbar-content">
 					<div className="favorites-toolbar-title">Shared Album</div>

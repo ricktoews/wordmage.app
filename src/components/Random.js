@@ -1,4 +1,3 @@
-import { ALBUM_THEMES } from '../utils/themes';
 import { useState, useEffect, useRef } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -7,7 +6,6 @@ import { getRandomPageData } from '../utils/api';
 import WordScroller from './WordScroller';
 import Popup from './Popup';
 import PopupListShare from './PopupListShare';
-
 
 function getRandomRefreshUndoStorageKey(userId) {
 	return `wordmage.randomRefreshUndo.${userId || 'anon'}`;
@@ -64,14 +62,6 @@ function Random(props) {
 	const [isLoading, setIsLoading] = useState(true);
 	const [lastRefreshSnapshot, setLastRefreshSnapshot] = useState(null);
 	const [showSharePopup, setShowSharePopup] = useState(false);
-	const [albumTheme, setAlbumTheme] = useState(() => {
-		if (typeof window === 'undefined') {
-			return 'classic';
-		}
-
-		const savedTheme = window.localStorage.getItem('wordmage.albumTheme');
-		return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
-	});
 	const userIdRef = useRef(null);
 
 	useEffect(() => {
@@ -82,35 +72,6 @@ function Random(props) {
 	useEffect(() => {
 		writeRandomRefreshUndoSnapshot(userIdRef.current, lastRefreshSnapshot);
 	}, [lastRefreshSnapshot]);
-
-	useEffect(() => {
-		if (typeof window === 'undefined') {
-			return undefined;
-		}
-
-		const syncAlbumTheme = (themeOverride) => {
-			const storedTheme = themeOverride || window.localStorage.getItem('wordmage.albumTheme');
-			setAlbumTheme(ALBUM_THEMES.includes(storedTheme) ? storedTheme : 'classic');
-		};
-
-		const handleAlbumThemeChanged = (event) => {
-			syncAlbumTheme(event?.detail?.theme);
-		};
-
-		const handleStorage = (event) => {
-			if (event.key === 'wordmage.albumTheme') {
-				syncAlbumTheme();
-			}
-		};
-
-		window.addEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-		window.addEventListener('storage', handleStorage);
-
-		return () => {
-			window.removeEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-			window.removeEventListener('storage', handleStorage);
-		};
-	}, []);
 
 	const loadRandomData = async () => {
 		setIsLoading(true);
@@ -213,7 +174,7 @@ function Random(props) {
 			<Popup
 				isVisible={showSharePopup}
 				handleBackgroundClick={() => setShowSharePopup(false)}
-				className={`list-share-popup album-theme-${albumTheme}`}
+				className="list-share-popup"
 			>
 				<PopupListShare title="Share Random Words" label="Random Words" wordEntries={randomWords} />
 			</Popup>

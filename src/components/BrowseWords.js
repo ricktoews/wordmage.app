@@ -1,5 +1,4 @@
 import AdvancedSearch from './AdvancedSearch';
-import { ALBUM_THEMES } from '../utils/themes';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -135,47 +134,9 @@ function BrowseList(props) {
 		history.push(word ? '/browse/' + encodeURIComponent(word) : '/browse', { random, targetId: selected?.id, browseJump: true });
 	}
 
-	const [albumTheme, setAlbumTheme] = useState(() => {
-		if (typeof window === 'undefined') {
-			return 'classic';
-		}
-
-		const savedTheme = window.localStorage.getItem('wordmage.albumTheme');
-		return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
-	});
-
-	useEffect(() => {
-		if (typeof window === 'undefined') {
-			return undefined;
-		}
-
-		const syncAlbumTheme = (themeOverride) => {
-			const storedTheme = themeOverride || window.localStorage.getItem('wordmage.albumTheme');
-			setAlbumTheme(ALBUM_THEMES.includes(storedTheme) ? storedTheme : 'classic');
-		};
-
-		const handleAlbumThemeChanged = (event) => {
-			syncAlbumTheme(event?.detail?.theme);
-		};
-
-		const handleStorage = (event) => {
-			if (event.key === 'wordmage.albumTheme') {
-				syncAlbumTheme();
-			}
-		};
-
-		window.addEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-		window.addEventListener('storage', handleStorage);
-
-		return () => {
-			window.removeEventListener('wordmage:albumThemeChanged', handleAlbumThemeChanged);
-			window.removeEventListener('storage', handleStorage);
-		};
-	}, []);
-
 	const active = prefix || start || '';
 	return (
-		<div className={`browse-container browse-page album-theme-${albumTheme}`}>
+		<div className="browse-container browse-page">
 			<div className="browse-toolbar">
 				<h1 className="browse-toolbar-title">Browse</h1>
 				<div className="browse-toolbar-search">

@@ -1,0 +1,85 @@
+// Body owns the palette, including portal content. Picker previews use the same tokens.
+body, [data-theme="classic"] {
+    color-scheme: dark;
+    --page-bg: #12111e;
+    --surface: #1e1c2f;
+    --surface-raised: #292536;
+    --text: #ddd7e6;
+    --heading: #fff3db;
+    --muted: #b8b1c9;
+    --accent: #f2ca8b;
+    --divider: #393743;
+    --danger: #ffada8;
+    --success: #9ccfc1;
+    --secondary-accent: #b3b2ee;
+}
+
+[data-theme="paper"] {
+    color-scheme: dark;
+    --page-bg: #1d1716;
+    --surface: #2d2321;
+    --surface-raised: #42312b;
+    --text: #eee0d7;
+    --heading: #fff1d8;
+    --muted: #d0baac;
+    --accent: #ffc58d;
+    --divider: #544036;
+    --danger: #ffafa2;
+    --success: #c2dba1;
+    --secondary-accent: #e7b9df;
+}
+
+[data-theme="ink"] {
+    color-scheme: dark;
+    --page-bg: #0c1222;
+    --surface: #192238;
+    --surface-raised: #263554;
+    --text: #dce6f7;
+    --heading: #f2f6ff;
+    --muted: #bac9e1;
+    --accent: #a8caff;
+    --divider: #334567;
+    --danger: #ffb6ba;
+    --success: #95e0c6;
+    --secondary-accent: #c5bbff;
+}
+
+[data-theme="fogbound"] {
+    color-scheme: dark;
+    --page-bg: #111b20;
+    --surface: #1d2b30;
+    --surface-raised: #2d4046;
+    --text: #dae8e9;
+    --heading: #effaf6;
+    --muted: #b6cece;
+    --accent: #a6dfd0;
+    --divider: #364b51;
+    --danger: #ffbab2;
+    --success: #c7e6ad;
+    --secondary-accent: #aecff6;
+}
+
+body {
+    background: var(--page-bg);
+    color: var(--text);
+    --headword: var(--heading);
+    --definition: var(--text);
+    --icon: var(--muted);
+    --focus: var(--accent);
+    --focus-ring: color-mix(in srgb, var(--focus) 35%, transparent);
+    --hover-bg: color-mix(in srgb, var(--text) 5%, transparent);
+    --selected-hover-bg: color-mix(in srgb, var(--surface-raised), var(--text) 5%);
+    --control-border: color-mix(in srgb, var(--muted) 70%, var(--surface));
+    --control-bg: var(--accent);
+    --control-text: var(--page-bg);
+    --control-hover: color-mix(in srgb, var(--accent) 80%, var(--heading));
+    --control-active: color-mix(in srgb, var(--accent) 85%, var(--page-bg));
+    --scrim: rgb(0 0 0 / 65%);
+    --shadow: rgb(0 0 0 / 32%);
+    accent-color: var(--accent);
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}

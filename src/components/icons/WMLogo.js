@@ -1,5 +1,5 @@
 const WMLogo = props => {
-	const fill = props.fill || '#b889e8';
+	const fill = props.fill || 'var(--accent)';
 
 	return (
 		<svg 

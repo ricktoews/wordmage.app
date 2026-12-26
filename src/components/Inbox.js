@@ -1,4 +1,3 @@
-import { ALBUM_THEMES } from '../utils/themes';
 import { useEffect, useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -7,14 +6,7 @@ import WordSelection from './WordSelection';
 import Popup from './Popup';
 import { acceptWords, rejectWords, getInboxWords, markInboxWordsRead } from '../utils/api';
 
-
-const getInboxTheme = theme => {
-    const saved = theme || (typeof window !== 'undefined' ? window.localStorage.getItem('wordmage.albumTheme') : null);
-    return ALBUM_THEMES.includes(saved) ? saved : 'classic';
-};
-
 function Inbox({ words, isLoading, error, onAIExplain, onMarkedRead, onWordsRefreshed }) {
-    const [albumTheme, setAlbumTheme] = useState(() => getInboxTheme());
     const [readOnArrival, setReadOnArrival] = useState(() => new Map());
 
     // Keep the arrival status while this page is open, even after marking all words read.
@@ -34,19 +26,6 @@ function Inbox({ words, isLoading, error, onAIExplain, onMarkedRead, onWordsRefr
         const isRead = word => readOnArrival.get(word.id) ?? (Number(word.inbox_read) === 1);
         return [...words.filter(word => !isRead(word)), ...words.filter(isRead)];
     }, [words, readOnArrival]);
-
-    useEffect(() => {
-        const handleThemeChanged = event => setAlbumTheme(getInboxTheme(event?.detail?.theme));
-        const handleStorage = event => {
-            if (event.key === 'wordmage.albumTheme') setAlbumTheme(getInboxTheme());
-        };
-        window.addEventListener('wordmage:albumThemeChanged', handleThemeChanged);
-        window.addEventListener('storage', handleStorage);
-        return () => {
-            window.removeEventListener('wordmage:albumThemeChanged', handleThemeChanged);
-            window.removeEventListener('storage', handleStorage);
-        };
-    }, []);
 
     const [selected, setSelected] = useState(new Set());
     const [busy, setBusy] = useState(false);
@@ -97,7 +76,7 @@ function Inbox({ words, isLoading, error, onAIExplain, onMarkedRead, onWordsRefr
     }, [isLoading, onMarkedRead]);
 
     return (
-        <div className={`word-list-page-container album-content-page album-theme-${albumTheme}`}>
+        <div className="word-list-page-container album-content-page">
             <div className="favorites-toolbar">
                 <div className="favorites-toolbar-content">
                     <div className="favorites-toolbar-title">Inbox</div>

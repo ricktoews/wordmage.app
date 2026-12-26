@@ -1,29 +1,8 @@
-import { ALBUM_THEMES } from '../utils/themes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getNewWords } from '../utils/api';
 import WordScroller from './WordScroller';
 
-
-const getNewWordsTheme = theme => {
-    const saved = theme || (typeof window !== 'undefined' ? window.localStorage.getItem('wordmage.albumTheme') : null);
-    return ALBUM_THEMES.includes(saved) ? saved : 'classic';
-};
-
 function NewWords({ onAIExplain }) {
-    const [albumTheme, setAlbumTheme] = useState(() => getNewWordsTheme());
-
-    useEffect(() => {
-        const handleThemeChanged = event => setAlbumTheme(getNewWordsTheme(event?.detail?.theme));
-        const handleStorage = event => {
-            if (event.key === 'wordmage.albumTheme') setAlbumTheme(getNewWordsTheme());
-        };
-        window.addEventListener('wordmage:albumThemeChanged', handleThemeChanged);
-        window.addEventListener('storage', handleStorage);
-        return () => {
-            window.removeEventListener('wordmage:albumThemeChanged', handleThemeChanged);
-            window.removeEventListener('storage', handleStorage);
-        };
-    }, []);
 
     const [words, setWords] = useState([]);
     const [pagination, setPagination] = useState(null);
@@ -59,7 +38,7 @@ function NewWords({ onAIExplain }) {
     const hasMore = pagination && (pagination.has_more ?? (nextOffset < Number(pagination.total ?? pagination.total_count)));
 
     return (
-        <div className={`word-list-page-container album-content-page album-theme-${albumTheme}`}>
+        <div className="word-list-page-container album-content-page">
             <div className="favorites-toolbar"><div className="favorites-toolbar-content"><div className="favorites-toolbar-title">New Words</div></div></div>
             <div className="word-list-wrapper">
                 <WordScroller hasMore={false} pool={words} startingNdx={0} listType="new-words" onAIExplain={onAIExplain}

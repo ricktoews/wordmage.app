@@ -1,4 +1,5 @@
-import { ALBUM_THEMES } from './utils/themes';
+import { ALBUM_THEMES, selectTheme } from './utils/themes';
+import { ThemeContext } from './components/ThemeProvider';
 import { useEffect, useRef, useState, useContext } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXmark, faEnvelope, faLock } from '@fortawesome/free-solid-svg-icons';
@@ -39,10 +40,7 @@ function Profile(props) {
 	const [profileUser, setProfileUser] = useState(profileObj);
 	const loggedInEmail = profileUser.email || (authUser && authUser.email) || '';
 	const [selectedDownload, setSelectedDownload] = useState('');
-	const [selectedAlbumTheme, setSelectedAlbumTheme] = useState(() => {
-		const savedTheme = localStorage.getItem('wordmage.albumTheme');
-		return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
-	});
+	const selectedAlbumTheme = useContext(ThemeContext);
 
 	const emailRef = useRef(null);
 	const passwordRef = useRef(null);
@@ -53,33 +51,6 @@ function Profile(props) {
 		if (emailRef.current) {
 			emailRef.current.focus();
 		}
-	}, []);
-
-	// If redirected back from Google, the callback includes a base64 payload
-
-
-	useEffect(() => {
-		const handleThemeChanged = (event) => {
-			const nextTheme = event?.detail?.theme;
-			if (ALBUM_THEMES.includes(nextTheme)) {
-				setSelectedAlbumTheme(nextTheme);
-			}
-		};
-
-		const handleStorage = (event) => {
-			if (event.key === 'wordmage.albumTheme') {
-				const savedTheme = localStorage.getItem('wordmage.albumTheme');
-				setSelectedAlbumTheme(ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic');
-			}
-		};
-
-		window.addEventListener('wordmage:albumThemeChanged', handleThemeChanged);
-		window.addEventListener('storage', handleStorage);
-
-		return () => {
-			window.removeEventListener('wordmage:albumThemeChanged', handleThemeChanged);
-			window.removeEventListener('storage', handleStorage);
-		};
 	}, []);
 
 	const handleFocus = e => {
@@ -191,18 +162,6 @@ function Profile(props) {
 		}
 	}
 
-	const handleThemeSelect = (themeName) => {
-		if (!ALBUM_THEMES.includes(themeName)) {
-			return;
-		}
-
-		localStorage.setItem('wordmage.albumTheme', themeName);
-		setSelectedAlbumTheme(themeName);
-		window.dispatchEvent(new CustomEvent('wordmage:albumThemeChanged', {
-			detail: { theme: themeName }
-		}));
-	};
-
 	return (
 		<>
 			{showNotification && (
@@ -248,11 +207,11 @@ function Profile(props) {
 								type="button"
 								key={themeName}
 								className={`theme-picker-btn ${selectedAlbumTheme === themeName ? 'active' : ''}`}
-								onClick={() => handleThemeSelect(themeName)}
+								onClick={() => selectTheme(themeName)}
 								role="radio"
 								aria-checked={selectedAlbumTheme === themeName}
 							>
-								<span className={`theme-swatch theme-swatch-${themeName}`} aria-hidden="true" />
+								<span className="theme-swatch" data-theme={themeName} aria-hidden="true" />
 								<span className="theme-picker-label">{ALBUM_THEME_LABELS[themeName]}</span>
 							</button>
 						))}

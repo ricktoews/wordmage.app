@@ -1,3 +1,4 @@
+import ThemeProvider from './ThemeProvider';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Link } from 'react-router-dom';
 import NewWords from './NewWords';
@@ -32,20 +33,17 @@ test('applies the saved theme and responds to theme changes', async () => {
     getNewWords.mockResolvedValue({ words: [], pagination: { has_more: false } });
     localStorage.setItem('wordmage.albumTheme', 'ink');
     try {
-        render(<NewWords />);
+        render(<NewWords />, { wrapper: ThemeProvider });
         await screen.findByText('No new words yet.');
-        // Theme classes live on the page wrapper.
-        // eslint-disable-next-line testing-library/no-node-access
-        const page = screen.getByText('New Words').closest('.album-content-page');
-        expect(page).toHaveClass('album-theme-ink');
+        expect(document.body).toHaveAttribute('data-theme', 'ink');
         fireEvent(window, new CustomEvent('wordmage:albumThemeChanged', { detail: { theme: 'paper' } }));
-        expect(page).toHaveClass('album-theme-paper');
+        expect(document.body).toHaveAttribute('data-theme', 'paper');
         localStorage.setItem('wordmage.albumTheme', 'fogbound');
         fireEvent(window, new StorageEvent('storage', { key: 'wordmage.albumTheme' }));
-        expect(page).toHaveClass('album-theme-fogbound');
+        expect(document.body).toHaveAttribute('data-theme', 'fogbound');
         localStorage.setItem('wordmage.albumTheme', 'invalid');
         fireEvent(window, new StorageEvent('storage', { key: 'wordmage.albumTheme' }));
-        expect(page).toHaveClass('album-theme-classic');
+        expect(document.body).toHaveAttribute('data-theme', 'classic');
     } finally {
         localStorage.removeItem('wordmage.albumTheme');
     }

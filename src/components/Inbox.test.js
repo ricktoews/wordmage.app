@@ -1,3 +1,4 @@
+import ThemeProvider from './ThemeProvider';
 import { useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Inbox from './Inbox';
@@ -34,7 +35,7 @@ function setup() {
         const [current, setCurrent] = useState(words);
         return <Inbox words={current} onWordsRefreshed={next => { onWordsRefreshed(next); setCurrent(next); }} onMarkedRead={onMarkedRead} />;
     }
-    render(<Harness />);
+    render(<Harness />, { wrapper: ThemeProvider });
     return { onWordsRefreshed, onMarkedRead };
 }
 
@@ -93,18 +94,15 @@ test('uses the saved theme and responds to theme and storage changes', () => {
     localStorage.setItem('wordmage.albumTheme', 'ink');
     try {
         setup();
-        // Theme classes belong to the page wrapper rather than a semantic control.
-        // eslint-disable-next-line testing-library/no-node-access
-        const page = screen.getByText('Inbox').closest('.album-content-page');
-        expect(page).toHaveClass('album-theme-ink');
+        expect(document.body).toHaveAttribute('data-theme', 'ink');
         fireEvent(window, new CustomEvent('wordmage:albumThemeChanged', { detail: { theme: 'paper' } }));
-        expect(page).toHaveClass('album-theme-paper');
+        expect(document.body).toHaveAttribute('data-theme', 'paper');
         localStorage.setItem('wordmage.albumTheme', 'fogbound');
         fireEvent(window, new StorageEvent('storage', { key: 'wordmage.albumTheme' }));
-        expect(page).toHaveClass('album-theme-fogbound');
+        expect(document.body).toHaveAttribute('data-theme', 'fogbound');
         localStorage.setItem('wordmage.albumTheme', 'invalid');
         fireEvent(window, new StorageEvent('storage', { key: 'wordmage.albumTheme' }));
-        expect(page).toHaveClass('album-theme-classic');
+        expect(document.body).toHaveAttribute('data-theme', 'classic');
     } finally {
         localStorage.removeItem('wordmage.albumTheme');
     }

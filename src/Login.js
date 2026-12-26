@@ -1,4 +1,3 @@
-import { ALBUM_THEMES } from './utils/themes';
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import { WordMageContext } from './WordMageContext';
@@ -48,10 +47,6 @@ function loadScript(src) {
 }
 
 const normalizeAlbumId = (albumId) => String(albumId);
-const getStoredAlbumTheme = () => {
-    const savedTheme = localStorage.getItem('wordmage.albumTheme');
-    return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
-};
 
 function Login() {
     const history = useHistory();
@@ -399,7 +394,6 @@ function Login() {
     };
 
     const clientId = GOOGLE_CONFIG.googleClientId;
-    const claimPopupTheme = getStoredAlbumTheme();
     const claimAlbums = claimPrompt?.albums || [];
     const favoriteClaimAlbums = claimAlbums.filter((album) => album.title === 'Favorites');
     const otherClaimAlbums = claimAlbums.filter((album) => album.title !== 'Favorites');
@@ -428,7 +422,7 @@ function Login() {
                 isVisible={!!claimPrompt}
                 handleBackgroundClick={() => { }}
                 handleCloseClick={() => finishClaimFlow({ shouldClaim: false })}
-                className={`list-share-popup claim-albums-popup album-theme-${claimPopupTheme}`}
+                className="list-share-popup claim-albums-popup"
             >
                 <PopupHeader>Keep words from this device?</PopupHeader>
                 <div className="popup-body">

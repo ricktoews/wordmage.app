@@ -1,5 +1,5 @@
 const InfoIcon = props => {
-	const fill = props.fill || '#666';
+	const fill = props.fill || 'currentColor';
 
 	return (
 		<svg 

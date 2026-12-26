@@ -1,4 +1,3 @@
-import { ALBUM_THEMES } from '../utils/themes';
 import { useState, useCallback } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -8,20 +7,11 @@ import PopupAlbumSelect from './PopupAlbumSelect';
 import Popup from './Popup';
 import './History.scss';
 
-
 function History(props) {
 	const [history, setHistory] = useState(() => WordsInterface.getBrowseHistory());
 	const [showConfirmClear, setShowConfirmClear] = useState(false);
 	const [showAlbums, setShowAlbums] = useState(false);
 	const [albumWordObj, setAlbumWordObj] = useState({});
-	const [albumTheme] = useState(() => {
-		if (typeof window === 'undefined') {
-			return 'paper';
-		}
-
-		const savedTheme = window.localStorage.getItem('wordmage.albumTheme');
-		return ALBUM_THEMES.includes(savedTheme) ? savedTheme : 'classic';
-	});
 
 	const handleClearAll = useCallback(() => {
 		WordsInterface.clearBrowseHistory();
@@ -44,7 +34,7 @@ function History(props) {
 	};
 
 	return (
-		<div className={`word-list-page-container album-content-page album-theme-${albumTheme}`}>
+		<div className="word-list-page-container album-content-page">
 			<div className="favorites-toolbar">
 				<div className="favorites-toolbar-content">
 					<div className="favorites-toolbar-title">
