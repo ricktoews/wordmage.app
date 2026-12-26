@@ -17,7 +17,7 @@ function fetchSelection(theme) {
     return pending.get(theme);
 }
 
-export default function LandingPage({ page, ...props }) {
+export default function LandingPage({ page, identityPending, ...props }) {
     const theme = page === '/rare-words' ? 'rare' : 'gothic';
     const [words, setWords] = useState(() => readSelection(theme) || snapshot[theme].slice(0, theme === 'rare' ? 9 : 13));
     const [loading, setLoading] = useState(false);
@@ -27,6 +27,7 @@ export default function LandingPage({ page, ...props }) {
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
     useEffect(() => {
+        if (identityPending) return;
         let active = true;
         const saved = readSelection(theme);
         if (saved) { setWords(saved); return undefined; }
@@ -42,7 +43,7 @@ export default function LandingPage({ page, ...props }) {
             if (active) { setWords(fallback); setError('Unable to load a fresh selection. Showing a saved selection from the collection.'); }
         }).finally(() => { if (active) setLoading(false); });
         return () => { active = false; };
-    }, [theme]);
+    }, [theme, identityPending]);
 
     async function refresh() {
         if (loading) return;
@@ -63,5 +64,5 @@ export default function LandingPage({ page, ...props }) {
         wordCards={<div className={`landing-app-cards album-content-page landing-editorial-cards landing-${theme}-cards`}>
             <WordScroller pool={cardWords} listType="browse" hasMore={false} startingNdx={0} />
         </div>}
-        onRefresh={refresh} selectionLoading={loading} selectionError={error} />;
+        onRefresh={refresh} selectionLoading={identityPending || loading} selectionError={error} />;
 }

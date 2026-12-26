@@ -8,6 +8,10 @@ const snapshot = require('../src/public-content/landing-snapshot.json');
 
 async function checkRoute(route, authenticated, bundle) {
     const calls = [];
+    const interactive = ['/', '/random', '/browse'].includes(route);
+    let releaseIdentity, releaseFavorites;
+    const identity = new Promise(resolve => { releaseIdentity = resolve; });
+    const favorites = new Promise(resolve => { releaseFavorites = resolve; });
     const errors = [];
     const filename = route === '/' ? 'index.html' : `${route.slice(1)}/index.html`;
     const dom = new JSDOM(fs.readFileSync(path.join('build', filename), 'utf8'), {
@@ -24,13 +28,16 @@ async function checkRoute(route, authenticated, bundle) {
             window.fetch = async (url, options = {}) => {
                 const request = new URL(url);
                 calls.push({ request, options });
+                if (interactive && request.pathname === '/anonymous-user') await identity;
+                if (request.pathname === '/albums/42') await favorites;
                 const payload = request.pathname === '/anonymous-user' ? { user_id: 99, anonymous_token: 'test-only' }
-                    : request.pathname === '/loadcustom' ? { album_ids: {} }
+                    : request.pathname === '/loadcustom' ? { album_ids: interactive ? { Favorites: 42 } : {} }
+                    : request.pathname === '/albums/42' ? { words: [{ id: 1, word: 'runtime-sample' }] }
                     : request.pathname === '/get-random-page-data' ? { words: [{ id: 1, word: 'runtime-sample', def: 'A simulated vocabulary entry.' }] }
                     : request.pathname === '/get-landing-page-words' ? { success: true, page: JSON.parse(options.body).page, words: snapshot[JSON.parse(options.body).page] }
-                    : request.pathname === '/get-words-page' ? { words: [], has_more: false, next_cursor: null }
+                    : request.pathname === '/get-words-page' ? { words: [{ id: 1, word: 'runtime-sample', def: 'Browse result' }], has_more: false, next_cursor: null }
                     : {};
-                return { ok: true, json: async () => payload };
+                return { ok: true, headers: { get: () => null }, json: async () => payload };
             };
             window.addEventListener('error', event => errors.push(event.error));
         }
@@ -43,8 +50,28 @@ async function checkRoute(route, authenticated, bundle) {
         throw new Error(`Runtime condition timed out. ${errors.join('; ')}`);
     };
     try {
+        const doc = dom.window.document;
+        if (interactive) assert.equal(doc.querySelector('#root').innerHTML, '');
         dom.window.eval(bundle);
         await waitFor(() => dom.window.document.querySelector('.App'));
+        if (interactive) {
+            assert.ok(doc.querySelector('header.site-masthead'));
+            assert.ok(doc.querySelector(route === '/browse' ? '.browse-toolbar' : '.random-reader'));
+            if (!authenticated && route !== '/browse') {
+                assert.equal(calls.some(({ request }) => request.pathname === '/get-random-page-data'), false);
+            }
+            if (route === '/browse') {
+                await waitFor(() => doc.body.textContent.includes('runtime-sample'));
+                assert.equal(calls.filter(({ request }) => request.pathname === '/get-words-page').length, 1);
+                assert.ok(!calls.some(({ request }) => ['/get-words', '/vocabulary'].includes(request.pathname)));
+            }
+            releaseIdentity();
+            await waitFor(() => doc.querySelector('.reader-bookmark') && calls.some(({ request }) => request.pathname === '/albums/42'));
+            assert.ok(doc.querySelector('.reader-bookmark').disabled);
+            releaseFavorites();
+            await waitFor(() => doc.querySelector('.reader-bookmark[aria-pressed="true"]:enabled'));
+            assert.equal(doc.querySelector('.reader-nav a:nth-child(2)').getAttribute('href'), '/albums/42');
+        }
         if (route === '/collective-nouns') {
             assert.ok(dom.window.document.querySelector('.editorial-collective'));
             assert.equal(dom.window.document.querySelectorAll('.collective-category-index a').length, 10);

@@ -1,5 +1,6 @@
+import { WordMageContext } from '../WordMageContext';
 import { setAlbumLock } from '../utils/albumLocks';
-import { Fragment, useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { Fragment, useContext, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import PopupWordPrompt from './PopupWordPrompt';
 import SparklesIcon from './icons/SparklesIcon';
@@ -68,6 +69,7 @@ function WordEntry(props) {
 	const [showPrompt, setShowPrompt] = useState(false);
 	const canLock = !readOnly && listType === 'album' && !!props.albumId && props.hasMoodText && !!props.onWordLockToggle;
 	const [favoritePending, setFavoritePending] = useState(false);
+	const favoriteBusy = useContext(WordMageContext)?.workspacePending || favoritePending;
 	const favoriteRequest = useRef(false);
 	const entryRef = useRef(null);
 	const askRef = useRef(null);
@@ -322,7 +324,7 @@ function WordEntry(props) {
 					onWordLockToggle={props.onWordLockToggle} disabled={!canLock} />)}
 				{!readOnly && !props.rowAction && <button type="button" className="reader-bookmark"
 					aria-label={`${isFavorited ? 'Remove' : 'Add'} ${wordObj.word} ${isFavorited ? 'from' : 'to'} Favorites`}
-					aria-pressed={isFavorited} aria-busy={favoritePending} disabled={favoritePending} onClick={handleFavoriteToggle}>
+					aria-pressed={isFavorited} aria-busy={favoriteBusy} disabled={favoriteBusy} onClick={handleFavoriteToggle}>
 					<Bookmark saved={isFavorited} />
 				</button>}
 			</> : <div className="word-content-wrapper">
@@ -349,7 +351,7 @@ function WordEntry(props) {
 						{!readOnly && <button className="detail-save" aria-pressed={isFavorited}
 							title={isFavorited ? 'Remove Favorite' : 'Favorite word'}
 							aria-label={isFavorited ? 'Remove Favorite' : 'Favorite word'}
-							disabled={favoritePending} onClick={handleFavoriteToggle}>
+							disabled={favoriteBusy} onClick={handleFavoriteToggle}>
 							<Bookmark saved={isFavorited} />
 						</button>}
 						<DetailHeading word={wordObj.word} />

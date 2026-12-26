@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRandom, faGlasses, faThumbsUp, faFolderOpen, faShareNodes, faUser, faBars, faRotate, faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
 import { PublicContent } from '../public-content/PublicContent';
-import vocabulary from '../public-content/words.mjs';
 import snapshot from '../public-content/landing-snapshot.json';
 import './header-mock.css';
 
 const shortcuts = [
     ['Random', faRandom], ['Browse', faGlasses], ['Favorites', faThumbsUp], ['Albums', faFolderOpen]
 ];
-const samples = ['apricity', 'velleity', 'quiddity', 'luculent', 'fugacious', 'abderian'];
-const sampleWords = samples.map(name => vocabulary.find(word => word.word === name)).filter(Boolean);
+const sampleWords = snapshot.rare.slice(0, 6);
 
 export default function HeaderMock({ user }) {
     const [view, setView] = useState('Random');
@@ -100,7 +98,7 @@ export default function HeaderMock({ user }) {
             <section className="wm-mock-dialog" role="dialog" aria-modal="true" aria-label={notice} onClick={event => event.stopPropagation()}>
                 <button type="button" className="wm-mock-dialog-close" aria-label="Close dialog" onClick={() => setNotice('')}>×</button>
                 <h2>{notice}</h2>
-                {notice === 'Account' ? <p><a href={user ? '/settings' : '/login'}>{user ? 'Account settings' : 'Sign in to WordMage'} ↗</a></p> : notice === 'Share WordMage' ? <p><a href="https://wordmage.app">wordmage.app ↗</a></p> : <p>{vocabulary.find(word => word.word === notice)?.def}</p>}
+                {notice === 'Account' ? <p><a href={user ? '/settings' : '/login'}>{user ? 'Account settings' : 'Sign in to WordMage'} ↗</a></p> : notice === 'Share WordMage' ? <p><a href="https://wordmage.app">wordmage.app ↗</a></p> : <p>{sampleWords.find(word => word.word === notice)?.def}</p>}
                 <small>Design preview — your collection is unchanged.</small>
             </section>
         </div>}

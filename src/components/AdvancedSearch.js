@@ -8,7 +8,7 @@ import WordScroller from './WordScroller';
 const normalize = value => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const post = data => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 
-export default function AdvancedSearch({ getDictionary, history, isAdmin, onAIExplain }) {
+export default function AdvancedSearch({ getDictionary, history, isAdmin, onAIExplain, identityPending, workspacePending }) {
     const [albums, setAlbums] = useState([]);
     const [mode, setMode] = useState('word');
     const [query, setQuery] = useState('');
@@ -20,12 +20,13 @@ export default function AdvancedSearch({ getDictionary, history, isAdmin, onAIEx
     const [error, setError] = useState('');
     const meaning = mode === 'meaning';
     useEffect(() => {
+        if (identityPending) return;
         const controller = new AbortController();
         loadAlbumRows(controller.signal).then(setAlbums).catch(() => {
             if (!controller.signal.aborted) setAlbums(null);
         });
         return () => controller.abort();
-    }, []);
+    }, [identityPending]);
 
     async function search(event) {
         event.preventDefault();
@@ -88,11 +89,11 @@ export default function AdvancedSearch({ getDictionary, history, isAdmin, onAIEx
                 </select>
                 <input type="search" aria-label="Search terms" placeholder={meaning ? 'Describe a theme…' : 'Enter text…'}
                     value={query} onChange={e => setQuery(e.target.value)} />
-                <select aria-label="Within album" value={album} disabled={!albums} onChange={e => setAlbum(e.target.value)}>
+                <select aria-label="Within album" value={album} disabled={identityPending || !albums} onChange={e => setAlbum(e.target.value)}>
                     <option value="">{albums ? 'All albums and words' : 'Album filter unavailable'}</option>
                     {albums?.map(a => <option key={a.id} value={a.id}>{a.title}</option>)}
                 </select>
-                <label><input type="checkbox" checked={favorites} onChange={e => setFavorites(e.target.checked)} /> Favorites only</label>
+                <label><input type="checkbox" disabled={workspacePending} checked={favorites} onChange={e => setFavorites(e.target.checked)} /> Favorites only</label>
                 <button disabled={!query.trim()}>Search</button>
                 <button type="button" onClick={() => history.push('/browse')}>Back to Browse</button>
             </fieldset>

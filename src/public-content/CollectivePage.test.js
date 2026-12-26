@@ -82,10 +82,10 @@ test('only the primary expression note is displayed once per subject group', () 
 });
 
 test('category images use UI-root paths for new paths and legacy API-hosted URLs', () => {
-    expect(collectiveImageUrl('public/collective/Birds and Beasts.png')).toBe('/collective/Birds%20and%20Beasts.png');
-    expect(collectiveImageUrl('/public/collective/Birds.png')).toBe('/collective/Birds.png');
-    expect(collectiveImageUrl('/collective/Birds%20and%20Beasts.png')).toBe('/collective/Birds%20and%20Beasts.png');
-    expect(collectiveImageUrl('https://wordmage.toews-api.com/public/collective/Birds.png')).toBe('/collective/Birds.png');
+    expect(collectiveImageUrl('public/collective/Birds and Beasts.png')).toBe('/collective/Birds%20and%20Beasts.webp');
+    expect(collectiveImageUrl('/public/collective/Birds.png')).toBe('/collective/Birds.webp');
+    expect(collectiveImageUrl('/collective/Birds%20and%20Beasts.png')).toBe('/collective/Birds%20and%20Beasts.webp');
+    expect(collectiveImageUrl('https://wordmage.toews-api.com/public/collective/Birds.png')).toBe('/collective/Birds.webp');
     expect(collectiveImageUrl(null)).toBeNull();
     expect(collectiveImageUrl('javascript:alert(1)')).toBeNull();
 });
@@ -100,7 +100,7 @@ test('term illustrations use UI assets, omit blanks, and survive merging duplica
     render(<CollectiveLanding appHeader categorySlug="category-1" collection={collection} />);
     const images = document.querySelectorAll('.collective-expression-image');
     expect(images).toHaveLength(1);
-    expect(images[0]).toHaveAttribute('src', '/collective-illustrations/Red-Billed%20Chough%20on%20Coastal%20Ruins.png');
+    expect(images[0]).toHaveAttribute('src', '/collective-illustrations/Red-Billed%20Chough%20on%20Coastal%20Ruins.webp');
     expect(images[0].previousElementSibling).toHaveTextContent('also another expression Test');
     expect(images[0].parentElement.querySelector('.collective-expression-source').textContent).toBe('Test; Other source');
 });

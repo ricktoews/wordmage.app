@@ -1,3 +1,4 @@
+import { appRoutes } from './public-content/pages.mjs';
 import { ALBUM_THEMES, REMOVED_THEMES } from './utils/themes';
 import { useEffect, useState, useRef, useContext, useMemo, useCallback } from 'react';
 import { Switch, Route, Redirect, matchPath, withRouter } from 'react-router-dom';
@@ -24,7 +25,7 @@ import { WordMageContext } from './WordMageContext';
 import Login from './Login';
 import AssistantLink from './AssistantLink';
 import { clearAuthenticatedToken } from './utils/auth';
-import { createAnonymousUser, hasPendingAlbumClaim, loadUserWorkspace } from './utils/workspace';
+import { ensureActiveWorkspace, createAnonymousUser, hasPendingAlbumClaim, loadUserWorkspace } from './utils/workspace';
 
 // Import WordsInterface - data, utilities.
 import WordsInterface from './utils/words-interface';
@@ -89,6 +90,8 @@ const getAlbumThemeFromStorage = () => {
     return ALBUM_THEMES.includes(storedTheme) ? storedTheme : 'classic';
 };
 
+const workspaceRoutes = appRoutes.filter(path => !path.startsWith('/browse') && !path.startsWith('/shared/'));
+
 function App(props) {
     const isCollectiveCategory = matchPath(props.location.pathname, {
         path: '/collective-nouns/:categorySlug', exact: true
@@ -102,7 +105,11 @@ function App(props) {
     // Set up Context for app. WordMageContext.Provider will wrap everything.
     const [contextValue, setContextValue] = useState({ targetEl: null });
     const [authUser, setAuthUser] = useState(null);
-    const contextProviderValue = useMemo(() => ({ contextValue, setContextValue, authUser, setAuthUser }), [contextValue, setContextValue, authUser, setAuthUser]);
+    const [startup, setStartup] = useState(props.entryPath === undefined ? 'ready' : 'identity');
+    const identityPending = startup === 'identity';
+    const albumsPending = identityPending || startup === 'albums';
+    const workspacePending = startup !== 'ready';
+    const contextProviderValue = useMemo(() => ({ contextValue, setContextValue, authUser, setAuthUser, workspacePending }), [contextValue, setContextValue, authUser, setAuthUser, workspacePending]);
     const [activeUserId, setActiveUserId] = useState(() => {
         if (typeof window === 'undefined') {
             return null;
@@ -110,6 +117,27 @@ function App(props) {
 
         return localStorage.getItem('wordmage-profile-user_id') || localStorage.getItem('wordmage-anonymous-user_id');
     });
+    // A single startup request also records the original entry under StrictMode.
+    const started = useRef(false);
+    useEffect(() => {
+        if (started.current || props.entryPath === undefined) return;
+        started.current = true;
+        ensureActiveWorkspace({
+            entryPath: props.entryPath,
+            onIdentity(userId) {
+                setActiveUserId(String(userId));
+                setStartup('albums');
+            },
+            onAlbums() {
+                setStartup('favorites');
+            }
+        }).catch(error => {
+            console.error('Unable to initialize the workspace:', error);
+        }).finally(() => {
+            setStartup('ready');
+        });
+    }, [props.entryPath]);
+
     const hasUserWorkspace = Boolean(activeUserId);
     const isAdmin = Number(activeUserId) === ADMIN_ID;
     const [inboxWords, setInboxWords] = useState([]);
@@ -433,7 +461,7 @@ function App(props) {
                     {[
                         ['/', 'Random', '↝', navToRandom],
                         ['/browse', 'Browse', 'A–Z', navToBrowseWords],
-                        ...(hasUserWorkspace ? [
+                        ...(hasUserWorkspace && !albumsPending ? [
                             [WordsInterface.getAlbumIds().Favorites ? `/albums/${WordsInterface.getAlbumIds().Favorites}` : '/albums', 'Favorites', '♥', navToFavoritesList],
                             ['/albums', 'Albums', '▱', navToAlbums]
                         ] : []),
@@ -467,7 +495,7 @@ function App(props) {
                         </svg>
                         <span>WordMage</span>
                     </a>
-                <ReaderNav key={props.location.pathname} favoritesId={WordsInterface.getAlbumIds().Favorites} />
+                <ReaderNav albumsPending={albumsPending} key={props.location.pathname} favoritesId={WordsInterface.getAlbumIds().Favorites} />
                 <div className="header-right">
                     {!isRandom && !isEditorialLanding && (
                         <button type="button" className="reader-share" onClick={handleMastheadShare}
@@ -505,7 +533,7 @@ function App(props) {
                                     >
                                         Settings
                                     </button>
-                                    <button className="account-menu-item" onClick={() => { setAccountMenuOpen(false); signOut(); }}>Sign out</button>
+                                    <button className="account-menu-item" disabled={workspacePending} onClick={() => { setAccountMenuOpen(false); signOut(); }}>Sign out</button>
                                 </div>
                             )}
                         </div>
@@ -540,8 +568,10 @@ function App(props) {
                     <div className="app-page-content">
                         {isCollectiveCategory && <CollectiveContentsLink />}
                         <Switch>
+                        {albumsPending && <Route exact path={workspaceRoutes}
+                                render={() => <p role="status">Loading your workspace…</p>} />}
                         <Route exact path={['/rare-words', '/gothic-vocabulary']} render={({ location }) => (
-                            <LandingPage appHeader key={location.pathname} page={location.pathname.replace(/\/+$/, '')} onMenuToggle={hamburgerClick} menuOpen={isMenuOpen} />
+                            <LandingPage identityPending={identityPending} appHeader key={location.pathname} page={location.pathname.replace(/\/+$/, '')} onMenuToggle={hamburgerClick} menuOpen={isMenuOpen} />
                         )} />
                         <Route exact path={['/what-to-train']} render={props => (<Train
                             onAIExplain={handleAIExplain}
@@ -551,7 +581,7 @@ function App(props) {
                         />)} />
                         <Route exact path='/unscramble/:word' render={props => <UnscrambleGame />} />
                         <Route exact path='/unscramble' render={props => <UnscrambleGame />} />
-                        <Route exact path="/browse/:start?" render={props => (<BrowseWords isAdmin={isAdmin}
+                        <Route exact path="/browse/:start?" render={props => (<BrowseWords isAdmin={isAdmin} identityPending={identityPending} workspacePending={workspacePending}
                             onAIExplain={handleAIExplain}
                         />)} />
                         <Route exact path="/collective-nouns/:categorySlug?" render={({ match }) => <CollectivePage appHeader key={match.params.categorySlug || 'all'} categorySlug={match.params.categorySlug} />} />
@@ -571,7 +601,7 @@ function App(props) {
                         <Route exact path="/inbox" render={() => isAdmin ? (
                             <Inbox words={inboxWords} isLoading={inboxLoading} error={inboxError} onAIExplain={handleAIExplain} onMarkedRead={handleInboxMarkedRead} onWordsRefreshed={setInboxWords} />
                         ) : null} />
-                        <Route exact path={['/', '/random']} render={props => (<Random
+                        <Route exact path={['/', '/random']} render={props => (<Random identityPending={identityPending}
                             key={`random-${activeUserId || 'none'}`}
                             onAIExplain={handleAIExplain}
                         />)} />

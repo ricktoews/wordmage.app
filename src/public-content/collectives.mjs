@@ -8,7 +8,7 @@ export default {
       "name": "Birds of a Feather",
       "slug": "birds",
       "description": "From an exaltation of larks to a murder of crows, discover the curious names bestowed upon our feathered companions.",
-      "imagePath": "/collective/Victorian%20Parliament%20of%20Owls.png",
+      "imagePath": "/collective/Victorian%20Parliament%20of%20Owls.webp",
       "sortOrder": 10
     },
     {
@@ -16,7 +16,7 @@ export default {
       "name": "Beasts of Field and Forest",
       "slug": "mammals",
       "description": "Prides, skulks, sleuths, and other curious assemblies of creatures great and small.",
-      "imagePath": "/collective/Woodland%20Beasts%20Plaque%20Engraving.png",
+      "imagePath": "/collective/Woodland%20Beasts%20Plaque%20Engraving.webp",
       "sortOrder": 20
     },
     {
@@ -24,7 +24,7 @@ export default {
       "name": "Fins, Scales and Creeping Things",
       "slug": "other-animals",
       "description": "Beneath the waves and among the undergrowth, even the humblest creatures gather under extraordinary names.",
-      "imagePath": "/collective/Vintage%20Engraved%20Aquatic%20Creature%20Scroll.png",
+      "imagePath": "/collective/Vintage%20Engraved%20Aquatic%20Creature%20Scroll.webp",
       "sortOrder": 30
     },
     {
@@ -32,7 +32,7 @@ export default {
       "name": "Trades and Occupations",
       "slug": "occupations",
       "description": "Every profession deserves a collective name—and some are considerably less flattering than others.",
-      "imagePath": "/collective/Vintage%20Trades%20and%20Occupations%20Workshop.png",
+      "imagePath": "/collective/Vintage%20Trades%20and%20Occupations%20Workshop.webp",
       "sortOrder": 40
     },
     {
@@ -40,7 +40,7 @@ export default {
       "name": "The Learned and the Powerful",
       "slug": "authority",
       "description": "Judges, scholars, politicians, and other dignitaries assemble beneath names of varying degrees of dignity.",
-      "imagePath": "/collective/Sepia%20Engraving%20of%20Learned%20Dignitaries.png",
+      "imagePath": "/collective/Sepia%20Engraving%20of%20Learned%20Dignitaries.webp",
       "sortOrder": 50
     },
     {
@@ -48,7 +48,7 @@ export default {
       "name": "Saints and Sinners",
       "slug": "religion",
       "description": "Monks, friars, prelates, and other figures of faith gather in expressions both reverent and irreverent.",
-      "imagePath": "/collective/Saints%20and%20Sinners%20Engraving.png",
+      "imagePath": "/collective/Saints%20and%20Sinners%20Engraving.webp",
       "sortOrder": 60
     },
     {
@@ -56,7 +56,7 @@ export default {
       "name": "All the World's a Stage",
       "slug": "performing-arts",
       "description": "Musicians, actors, dancers, and artists take their places in a colorful cast of collective expressions.",
-      "imagePath": "/collective/All%20the%20World%E2%80%99s%20a%20Stage.png",
+      "imagePath": "/collective/All%20the%20World%E2%80%99s%20a%20Stage.webp",
       "sortOrder": 70
     },
     {
@@ -64,7 +64,7 @@ export default {
       "name": "The Human Comedy",
       "slug": "human-comedy",
       "description": "A gallery of human habits, vanities, relationships, and peculiarities, lovingly—and sometimes mercilessly—named.",
-      "imagePath": "/collective/The%20Human%20Comedy_%20Victorian%20Foibles-1.png",
+      "imagePath": "/collective/The%20Human%20Comedy_%20Victorian%20Foibles-1.webp",
       "sortOrder": 80
     },
     {
@@ -72,7 +72,7 @@ export default {
       "name": "Science and Discovery",
       "slug": "science",
       "description": "Where physicists, chemists, astronomers, and their fellow investigators find themselves grouped by the language of their disciplines.",
-      "imagePath": "/collective/Victorian%20Science%20and%20Discovery%20Engraving.png",
+      "imagePath": "/collective/Victorian%20Science%20and%20Discovery%20Engraving.webp",
       "sortOrder": 90
     },
     {
@@ -80,7 +80,7 @@ export default {
       "name": "Curiosities and Absurdities",
       "slug": "curiosities",
       "description": "A cabinet of linguistic oddities, from flights of yesterdays to promises of tomorrows.",
-      "imagePath": "/collective/The%20Curious%20and%20the%20Unusual.png",
+      "imagePath": "/collective/The%20Curious%20and%20the%20Unusual.webp",
       "sortOrder": 100
     }
   ],

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { PublicContent } from './PublicContent';
 import snapshot from './landing-snapshot.json';
-import { pageForPath } from './pages';
+import { pageForPath } from './pages.mjs';
 import { groupCollectivesBySubject, collectives, combineCollectives } from './collective-data.mjs';
 import { CollectiveLanding } from './CollectiveLanding.mjs';
 

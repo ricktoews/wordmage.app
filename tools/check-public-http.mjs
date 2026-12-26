@@ -4,16 +4,18 @@ import assert from 'node:assert/strict';
 
 const base = process.argv[2] || 'http://localhost:8888';
 for (const [route, sample, canonical] of [
-    ['/', 'petrichor', '/'], ['/random', 'petrichor', '/'],
+    ['/', null, '/'], ['/random', null, '/'],
     ['/rare-words', snapshot.rare[0].word, '/rare-words'],
     ['/gothic-vocabulary', snapshot.gothic[0].word, '/gothic-vocabulary'],
     ['/collective-nouns', 'Collective noun categories', '/collective-nouns'],
-    ['/browse', 'abderian', '/browse'], ['/about', 'entertainment for word fanciers', '/about']
+    ['/browse', null, '/browse'], ['/about', 'entertainment for word fanciers', '/about']
 ]) {
     const response = await fetch(`${base}${route}`, { redirect: 'manual' });
     const html = await response.text();
     assert.equal(response.status, 200, route);
-    assert.ok(html.includes(sample), `${route} substantive HTML`);
+    if (sample) assert.ok(html.includes(sample), `${route} substantive HTML`);
+    else assert.ok(html.includes('<div id="root"></div>'), `${route} starts with an empty app root`);
+    assert.ok(html.includes(`property="og:url" content="https://wordmage.app${canonical}"`));
     assert.ok(html.includes(`rel="canonical" href="https://wordmage.app${canonical}"`), `${route} canonical`);
     assert.ok(!/noindex/i.test(response.headers.get('x-robots-tag') || ''), `${route} must be indexable`);
     assert.ok(!html.includes('content="noindex'), `${route} robots meta`);
@@ -38,7 +40,7 @@ for (const route of ['/collective', '/collective/', '/collective/index.html', '/
     assert.equal(destination.pathname, '/collective-nouns');
     if (route.endsWith('/goldfinches')) assert.equal(destination.searchParams.get('search'), 'goldfinches');
 }
-for (const route of ['/collective/Victorian%20Parliament%20of%20Owls.png', '/collective-illustrations/Red-Billed%20Chough%20on%20Coastal%20Ruins.png']) {
+for (const route of ['/collective/Victorian%20Parliament%20of%20Owls.webp', '/collective-illustrations/Red-Billed%20Chough%20on%20Coastal%20Ruins.webp']) {
     const response = await fetch(`${base}${route}`, { redirect: 'manual' });
     assert.equal(response.status, 200, route);
     assert.ok(response.headers.get('content-type').startsWith('image/'), route);

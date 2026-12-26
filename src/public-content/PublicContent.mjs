@@ -1,57 +1,12 @@
 import React from 'react';
 import { AboutContent } from './AboutContent.mjs';
 import { pages } from './pages.mjs';
-import words from './words.mjs';
 const h = React.createElement;
-const byWord = Object.fromEntries(words.map(word => [word.word.toLowerCase(), word]));
-
-const context = {
-    apricity: 'A word for a small winter pleasure: sunshine that you can feel.',
-    petrichor: 'A particular scent, rather than a general word for rain.',
-    velleity: 'Useful when a wish never quite turns into a decision.',
-    quiddity: 'A philosophical word for what makes something what it is.',
-    clinquant: 'Its glitter can suggest showiness as well as brilliance.',
-    luculent: 'An unusual way to describe an explanation that is easy to follow.',
-    fugacious: 'A word for something that passes quickly.',
-    abderian: 'An adjective to encounter with a smile; use it with its specific meaning in mind.'
-};
-const examples = {
-    caliginous: 'The caliginous passage swallowed the light of the lantern.',
-    crepuscular: 'Crepuscular light softened the edges of the ruined tower.',
-    lambent: 'A lambent glow played across the chapel wall.',
-    fuliginous: 'A fuliginous stain spread above the cold fireplace.',
-    vespertine: 'The vespertine hush settled over the courtyard.',
-    oubliette: 'From the opening of the oubliette came a faint tapping.',
-    clerestory: 'Moonlight entered through the clerestory high above the nave.',
-    abditory: 'Behind the panel she found an abditory for letters.',
-    eldritch: 'An eldritch cry rose from the empty stairwell.',
-    chthonic: 'The carvings depicted chthonic deities beneath a field of stars.',
-    oneiric: 'An oneiric procession moved through the rooms of her memory.',
-    weltschmerz: 'His journal was steeped in Weltschmerz, a sorrow at the state of the world.'
-};
 
 function PublicLinks() {
     const links = [['/', 'Random words'], ['/rare-words', 'Rare words'], ['/gothic-vocabulary', 'Gothic vocabulary'], ['/collective-nouns', 'Collective nouns'], ['/browse', 'Browse words'], ['/about', 'About WordMage']];
     return h('nav', { className: 'public-links', 'aria-label': 'Explore WordMage' },
         links.map(([href, label]) => h('a', { href, key: href, 'data-public-link': true }, label)));
-}
-
-function WordCards({ names = [], gothic = false, entries }) {
-    if (entries) return h('dl', { className: 'public-word-grid' }, entries.map(word =>
-        h('div', { className: 'public-word-card', key: word.id },
-            h('dt', null, word.word), h('dd', null, h('p', null, word.def),
-                word.source ? h('small', null, 'Collection source: ', word.source) : null))));
-    return h('dl', { className: 'public-word-grid' }, names.map(name => {
-        const word = byWord[name];
-        return h('div', { className: 'public-word-card', key: name },
-            h('dt', null, word.word),
-            h('dd', null, h('p', null, word.def),
-                context[name] && !gothic ? h('p', { className: 'public-word-context' }, context[name]) : null,
-                gothic ? h('p', { className: 'public-word-example' }, examples[name]) : null,
-                h('small', null, 'Collection source: ', word.source),
-                gothic && ['eldritch', 'caliginous', 'oubliette', 'clerestory', 'chthonic', 'oneiric'].includes(name)
-                    ? h('a', { className: 'public-reference', href: `https://www.merriam-webster.com/dictionary/${name}` }, 'Dictionary reference') : null));
-    }));
 }
 
 function MenuIcon() {
@@ -140,33 +95,14 @@ function EditorialLanding({ page, onMenuToggle, menuOpen, landingWords = [], onR
                 h(PublicLinks))));
 }
 
-function PublicContent({ page = '/', embedded = false, onMenuToggle, menuOpen, landingWords, onRefresh, selectionLoading, selectionError, appHeader, wordCards }) {
+function PublicContent({ page, onMenuToggle, menuOpen, landingWords, onRefresh, selectionLoading, selectionError, appHeader, wordCards }) {
     if (pages[page]?.landing) return h(EditorialLanding, { page, onMenuToggle, menuOpen, landingWords, onRefresh, selectionLoading, selectionError, appHeader, wordCards });
-    if (embedded && page === '/') {
-        const data = pages[page];
-        // These examples are replaced by the existing shared random-list engine.
-        return h('main', null,
-            h('header', { className: 'public-content random-static-heading' }, h('h1', null, data.heading), h('p', null, data.intro)),
-            h('section', { className: 'public-content random-static-samples', 'aria-label': 'Example rare words' },
-                h('h2', null, data.note), h(WordCards, { names: data.words })),
-            h('footer', { className: 'public-content random-static-samples' }, h(PublicLinks)));
-    }
     if (page === '/about') return h(AboutContent);
-    if (page === '/browse') return h('main', { className: 'public-content' },
-        h('h1', null, 'Browse'), h(WordCards, { names: pages[page].words }));
-    const data = pages[page] || pages['/404'];
-    const sample = data.words ? h(WordCards, { names: data.words }) : null;
-    return h(embedded ? 'section' : 'main', { className: `public-content${embedded ? ' public-content-embedded' : ''}` },
+    const data = pages['/404'];
+    return h('main', { className: 'public-content' },
         h('header', { className: 'public-intro' },
             h('p', { className: 'public-eyebrow' }, data.eyebrow), h('h1', null, data.heading), h('p', null, data.intro)),
-        page !== '/browse' ? h(PublicLinks) : null,
-        sample ? (embedded ? h('details', { className: 'public-samples' }, h('summary', null, data.note), sample) :
-            h('section', null, h('h2', null, data.note), sample)) : null,
-        data.sections ? h(React.Fragment, null,
-            h('p', { className: 'public-editorial-note' }, 'Meanings below come from the existing collection. The example sentences are original illustrations, not quotations from literature.'),
-            data.sections.map(section => h('section', { key: section.heading }, h('h2', null, section.heading), h(WordCards, { names: section.words, gothic: true })))) : null,
-        data.closing ? h('p', { className: 'public-closing' }, data.closing) : null,
-        !embedded ? h('footer', null, h('h2', null, 'Keep exploring'), h(PublicLinks)) : null);
+        h(PublicLinks));
 }
 
-export { PublicContent, PublicLinks, WordCards, EditorialMenu, EditorialMasthead, CollectiveContentsLink };
+export { PublicContent, PublicLinks, EditorialMenu, EditorialMasthead, CollectiveContentsLink };

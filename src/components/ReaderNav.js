@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useHistory, useLocation } from 'react-router-dom';
 
-export default function ReaderNav({ favoritesId }) {
+export default function ReaderNav({ favoritesId, albumsPending }) {
     const [searching, setSearching] = useState(false);
     const searchButton = useRef(null);
     const history = useHistory();
@@ -21,7 +21,8 @@ export default function ReaderNav({ favoritesId }) {
     return (
         <nav className="reader-nav" aria-label="Quick navigation">
             <Link to="/random" aria-current={active(!path || path === '/random')}>Random</Link>
-            <Link to={favoritesPath || '/albums'} aria-current={active(path === favoritesPath)}>Favorites</Link>
+            <Link aria-disabled={albumsPending || undefined} onClick={event => { if (albumsPending) event.preventDefault(); }}
+                to={favoritesPath || '/albums'} aria-current={active(path === favoritesPath)}>Favorites</Link>
             <Link to="/browse" aria-current={active(path.startsWith('/browse'))}>Browse</Link>
             <Link to="/albums" aria-current={active(path.startsWith('/albums') && path !== favoritesPath)}>Albums</Link>
             <button type="button" ref={searchButton} aria-label="Search vocabulary" aria-expanded={searching}

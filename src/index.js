@@ -6,28 +6,16 @@ import './index.css';
 import App from './App';
 import './public-content/public.css';
 import reportWebVitals from './reportWebVitals';
-import { ensureActiveWorkspace } from './utils/workspace';
 
 const initialPathname = window.location.pathname;
 migrateRemovedTheme();
 
-(async () => {
-	try {
-		await ensureActiveWorkspace({ entryPath: initialPathname });
-	} catch (error) {
-		// Public reference pages remain usable when the workspace API is unavailable.
-		console.error('Unable to initialize the workspace:', error);
-	}
-
-	// Use createRoot instead of ReactDOM.render
-	const root = createRoot(document.getElementById('root'));
-	root.render(
-		<React.StrictMode>
-			<BrowserRouter>
-				<App />
-			</BrowserRouter>
-		</React.StrictMode>
-	);
-})();
+createRoot(document.getElementById('root')).render(
+	<React.StrictMode>
+		<BrowserRouter>
+			<App entryPath={initialPathname} />
+		</BrowserRouter>
+	</React.StrictMode>
+);
 
 reportWebVitals();

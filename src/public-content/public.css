@@ -17,20 +17,12 @@
 .public-content p { margin: 0 0 16px; }
 .public-content .public-eyebrow { color: var(--global-muted, #6a568d); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
 .public-links { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 24px 0; }
-.public-links a, .public-reference { color: var(--global-text, #542b80); text-decoration: underline; text-underline-offset: 4px; }
+.public-links a { color: var(--global-text, #542b80); text-decoration: underline; text-underline-offset: 4px; }
 .hamburger-nav .public-menu-link { display: block; color: inherit; text-decoration: none; }
 .hamburger-nav .public-menu-link:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .public-links a:focus-visible, .public-content input:focus-visible, .public-content select:focus-visible, .public-content summary:focus-visible { outline: 2px solid var(--global-btn-bg, #7b5aae); outline-offset: 4px; }
-.public-word-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; margin: 18px 0; }
-.public-word-card, .public-collective-list li { background: var(--global-card-bg, #fcf9ff); border: 1px solid var(--global-card-border, #ddd2f0); border-radius: 12px; padding: 22px; }
-.public-word-card dt { font: 600 26px/1.2 Georgia, serif; margin-bottom: 12px; }
-.public-word-card dd { margin: 0; }
+.public-collective-list li { background: var(--global-card-bg, #fcf9ff); border: 1px solid var(--global-card-border, #ddd2f0); border-radius: 12px; padding: 22px; }
 .public-content small { display: block; font-size: 12px; line-height: 1.5; color: var(--global-muted, #6a568d); }
-.public-word-context, .public-word-example { color: var(--global-muted, #6a568d); }
-.public-word-example { font-style: italic; border-left: 2px solid var(--global-card-border, #ddd2f0); padding-left: 12px; }
-.public-reference { display: inline-block; margin-top: 8px; font-size: 13px; }
-.public-editorial-note, .public-closing { max-width: 760px; }
-.public-samples summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .public-collection-controls { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 20px; align-items: end; }
 .public-collection-controls label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }
 .public-collection-controls input[type="search"], .public-collection-controls select { border: 1px solid var(--global-card-border, #b8a2d0); border-radius: 8px; padding: 12px; font: inherit; font-size: 16px; color: #34244f; background: #fff; max-width: 100%; }
@@ -39,19 +31,8 @@
 .public-collective-list { list-style: none; padding: 0; display: grid; gap: 12px; }
 .public-collective-list p { margin-bottom: 6px; }
 .public-content footer { border-top: 1px solid var(--global-card-border, #ddd2f0); margin-top: 40px; }
-.random-page .public-content-embedded, .browse-page .public-content-embedded { padding-top: 125px; padding-bottom: 12px; }
-.random-page .public-content-embedded h1, .browse-page .public-content-embedded h1 { font-size: clamp(26px, 4vw, 36px); }
-.random-page .word-list-scroller, .browse-page .word-list-scroller { top: 0; }
-.random-page .random-featured-card { top: 0; }
-.random-page .random-toolbar-title { margin: 0; }
-.random-page, .browse-page { padding-top: 116px; }
-.public-content.random-static-heading { padding: 88px 18px 10px; }
-.random-static-heading h1 { font-size: 28px; margin: 0 0 8px; }
-.public-content.random-static-samples { padding: 10px 18px; }
-.random-static-samples h2 { font-size: 18px; margin: 12px 0; }
 @media (max-width: 540px) {
     .public-content { padding-left: 18px; padding-right: 18px; }
-    .public-word-grid { grid-template-columns: 1fr; }
     .public-collection-controls label { width: 100%; }
 }
 
@@ -126,14 +107,7 @@
 .editorial-section-heading .editorial-eyebrow { color: #806a50; margin-bottom: 14px; }
 .editorial-section-heading h2, .editorial-next h2 { font: 400 clamp(30px, 3.5vw, 42px)/1.2 Georgia, serif; letter-spacing: -.025em; margin: 0 0 20px; }
 .editorial-section-heading > p:last-child { color: #655e69; line-height: 1.8; }
-.editorial-landing .public-word-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.editorial-landing .public-word-card { border: 1px solid #ded9d0; background: #fffdf9; box-shadow: 0 6px 20px #30223904; border-radius: 12px; padding: 28px; }
-.editorial-landing .public-word-card dt { font-size: 30px; color: #392c4b; margin-bottom: 16px; }
-.editorial-landing .public-word-card p { margin: 0 0 14px; }
-.editorial-landing .public-word-context, .editorial-landing .public-word-example { color: #726878; font-size: 14px; }
-.editorial-landing .public-word-example { border-left-color: #d3c6e4; }
 .editorial-landing small { font-size: 11px; color: #817984; line-height: 1.6; }
-.editorial-landing .public-reference { font-size: 12px; color: #68527f; }
 .editorial-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 24px 0; }
 .editorial-chapters a { background: #ffffff80; border: 1px solid #dcd8e1; border-radius: 7px; padding: 12px; font-size: 13px; color: #3d3449; text-decoration: none; }
 .editorial-chapters a:hover { background: #fff; }
@@ -165,8 +139,6 @@ body .App .hamburger-nav ul li { margin: 0 0 6px; padding: 0; color: #f0e9f2; fo
     .editorial-feature-word { font-size: 50px; margin-bottom: 16px; }
     .editorial-feature-definition { font-size: 17px; }
     .editorial-collection { padding: 40px 20px; }
-    .editorial-landing .public-word-grid { grid-template-columns: 1fr; gap: 16px; }
-    .editorial-landing .public-word-card { padding: 24px; }
     .editorial-section-heading { margin-bottom: 24px; }
     .editorial-next { padding: 40px 24px; }
     .editorial-chapters { grid-template-columns: 1fr 1fr; }
@@ -210,7 +182,6 @@ body .App .hamburger-nav a:focus-visible, .editorial-menu-heading button:focus-v
 /* Database vocabulary can include long compounds and phrases. */
 .editorial-feature, .editorial-hero-copy { min-width: 0; }
 .editorial-feature-word, .editorial-feature-definition, .editorial-feature-source,
-.editorial-landing .public-word-card { overflow-wrap: anywhere; }
 
 .browse-page .browse-toolbar-title { margin: 0; }
 

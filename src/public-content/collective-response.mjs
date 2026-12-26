@@ -8,7 +8,7 @@ export function collectiveImageUrl(path, directory = 'collective') {
         const url = new URL(path.trim(), 'https://wordmage.app/');
         if (!['https:', 'http:'].includes(url.protocol)) return null;
         const pathname = url.pathname.replace(/^\/public\//, '/');
-        return pathname.startsWith(`/${directory}/`) ? pathname : null;
+        return pathname.startsWith(`/${directory}/`) ? pathname.replace(/\.png$/i, '.webp') : null;
     } catch (_) { return null; }
 }
 

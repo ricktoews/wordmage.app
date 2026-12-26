@@ -7,7 +7,10 @@ const ANONYMOUS_USER_ID_KEY = 'wordmage-anonymous-user_id';
 const ANONYMOUS_TOKEN_KEY = 'wordmage-anonymous-token';
 const PENDING_ALBUM_CLAIM_KEY = 'wordmage.pendingAlbumClaim';
 
-async function loadUserWorkspace(userId, { entryPath } = {}) {
+// An account change can finish while the previous Favorites request is in flight.
+let workspaceVersion = 0;
+async function loadUserWorkspace(userId, { entryPath, onAlbums } = {}) {
+	const version = ++workspaceVersion;
 	if (!userId) {
 		WordsInterface.setAlbumIds({});
 		WordsInterface.setFavoriteWords([]);
@@ -22,21 +25,21 @@ async function loadUserWorkspace(userId, { entryPath } = {}) {
 	});
 	const data = await response.json();
 	const albumIds = data?.album_ids || {};
+	if (version !== workspaceVersion) return albumIds;
 	WordsInterface.setAlbumIds(albumIds);
+	onAlbums?.();
 
-	const favoritesAlbumId = albumIds.Favorites;
-	if (favoritesAlbumId) {
+	let favorites = [];
+	if (albumIds.Favorites) {
 		try {
-			const favoritesResponse = await authFetch(`${CONFIG.domain}/albums/${favoritesAlbumId}`);
+			const favoritesResponse = await authFetch(`${CONFIG.domain}/albums/${albumIds.Favorites}`);
 			const favoritesData = await favoritesResponse.json();
-			WordsInterface.setFavoriteWords(Array.isArray(favoritesData?.words) ? favoritesData.words : []);
+			if (Array.isArray(favoritesData?.words)) favorites = favoritesData.words;
 		} catch (error) {
 			console.error('Failed to load Favorites album words:', error);
-			WordsInterface.setFavoriteWords([]);
 		}
-	} else {
-		WordsInterface.setFavoriteWords([]);
 	}
+	if (version === workspaceVersion) WordsInterface.setFavoriteWords(favorites);
 
 	return albumIds;
 }
@@ -80,6 +83,7 @@ async function getActiveUserId() {
 
 async function ensureActiveWorkspace(options) {
 	const userId = await getActiveUserId();
+	options?.onIdentity?.(userId);
 	await loadUserWorkspace(userId, options);
 	return userId;
 }

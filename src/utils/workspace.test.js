@@ -1,3 +1,4 @@
+import WordsInterface from './words-interface';
 import { ensureActiveWorkspace, loadUserWorkspace } from './workspace';
 import { authFetch } from './auth';
 
@@ -51,4 +52,20 @@ test('later workspace loads do not become landings after route or account change
         'https://wordmage.toews-api.com/loadcustom'
     ]);
     window.history.replaceState({}, '', '/');
+});
+
+test('a delayed Favorites response cannot replace a newer workspace', async () => {
+    let finish;
+    const pending = new Promise(resolve => { finish = resolve; });
+    let started;
+    const loading = new Promise(resolve => { started = resolve; });
+    authFetch.mockResolvedValueOnce({ json: async () => ({ album_ids: { Favorites: 42 } }) })
+        .mockImplementationOnce(() => { started(); return pending; });
+    const first = loadUserWorkspace('4');
+    await loading;
+    await loadUserWorkspace('5');
+    finish({ json: async () => ({ words: [{ word: 'previous' }] }) });
+    await first;
+    expect(WordsInterface.setFavoriteWords).toHaveBeenCalledTimes(1);
+    expect(WordsInterface.setFavoriteWords).toHaveBeenCalledWith([]);
 });

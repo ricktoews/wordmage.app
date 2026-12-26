@@ -1,4 +1,5 @@
 const { test } = require('node:test');
+const { JSDOM } = require('jsdom');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -15,7 +16,7 @@ function build(context) {
     return dir;
 }
 
-test('production HTML contains substantive content and one correct canonical per public page', async () => {
+test('production HTML preserves metadata and only renders content pages', async () => {
     const { pages } = await import('../src/public-content/pages.mjs');
     const dir = build('production');
     try {
@@ -28,12 +29,22 @@ test('production HTML contains substantive content and one correct canonical per
             }
             const file = route === '/' ? 'index.html' : route === '/404' ? '404.html' : `${route.slice(1)}/index.html`;
             const html = fs.readFileSync(path.join(dir, file), 'utf8');
-            assert.ok(html.replace(/<[^>]*>/g, '').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').includes(page.heading));
-            assert.ok(/<h1\b/.test(html));
-            assert.equal((html.match(/<h1\b/g) || []).length, 1);
-            assert.equal((html.match(/name="robots"/g) || []).length, 1);
-            assert.ok(html.includes('src="/app.js"'));
-            assert.equal((html.match(/name="description"/g) || []).length, 1);
+            if (route === '/' || route === '/browse') {
+                assert.ok(html.includes('<div id="root"></div>'));
+            } else {
+                assert.ok(html.replace(/<[^>]*>/g, '').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').includes(page.heading));
+                assert.ok(/<h1\b/.test(html));
+                assert.equal((html.match(/<h1\b/g) || []).length, 1);
+            }
+            const doc = JSDOM.fragment(html);
+            assert.equal(doc.querySelector('title').textContent, page.title);
+            assert.equal(doc.querySelector('meta[name="description"]').content, page.description);
+            for (const [key, value] of Object.entries({ title: page.title, description: page.description, type: 'website', site_name: 'WordMage' })) {
+                const tags = doc.querySelectorAll(`meta[property="og:${key}"]`);
+                assert.equal(tags.length, 1);
+                assert.equal(tags[0].content, value);
+            }
+            if (!page.noindex) assert.equal(doc.querySelector('meta[property="og:url"]').content, 'https://wordmage.app' + route);
             if (page.noindex) {
                 assert.ok(html.includes('noindex, follow'));
                 assert.ok(!sitemap.includes('/404'));
@@ -43,7 +54,6 @@ test('production HTML contains substantive content and one correct canonical per
                 assert.ok(sitemap.includes(`<loc>https://wordmage.app${route}</loc>`));
             }
         }
-        assert.ok(fs.readFileSync(path.join(dir, 'index.html'), 'utf8').includes('petrichor'));
         assert.ok(!fs.existsSync(path.join(dir, 'rare-word-generator')));
         assert.ok(!sitemap.includes('rare-word-generator'));
         const snapshot = require('../src/public-content/landing-snapshot.json');

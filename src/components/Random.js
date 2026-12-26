@@ -61,7 +61,7 @@ function Random(props) {
 
 	const [randomWords, setRandomWords] = useState([]);
 	const [featuredWord, setFeaturedWord] = useState(null);
-	const [isLoading, setIsLoading] = useState(false);
+	const [isLoading, setIsLoading] = useState(true);
 	const [lastRefreshSnapshot, setLastRefreshSnapshot] = useState(null);
 	const [showSharePopup, setShowSharePopup] = useState(false);
 	const [albumTheme, setAlbumTheme] = useState(() => {
@@ -133,8 +133,8 @@ function Random(props) {
 	};
 
 	useEffect(() => {
-		loadRandomData();
-	}, []);
+		if (!props.identityPending) loadRandomData();
+	}, [props.identityPending]);
 
 	const handleNewRandom = async () => {
 		console.log('Refresh random list.');

@@ -10,7 +10,7 @@ component relied on a disabled `initializeWordPool()` startup call.
 The chosen solution is build-time static rendering of a small set of public
 content components. `npm run build` builds the existing React app, then runs
 `tools/build-public-pages.js`. That script uses the existing React server renderer
-to write real content, titles, descriptions, and canonicals into each HTML file.
+to render content pages. Random and Browse receive only metadata and the app mount point.
 Shared native ES modules provide the same content to the browser and Node without
 new dependencies. No live API or credentials are needed at build time.
 
@@ -34,15 +34,15 @@ no new registration step, analytics service, paid service, or generator is added
 
 | Route | Initial HTML and policy |
 | --- | --- |
-| `/` | Existing Random experience with initial-HTML sample vocabulary; canonical `/` |
+| `/` | React Random page with canonical `/` |
 | `/random` | Same content and canonical `/`; existing navigation still works |
 | `/rare-words` | Curated rare-word definitions and editorial context |
 | `/gothic-vocabulary` | Vocabulary grouped by darkness, atmosphere, architecture, mystery, and emotion |
 | `/collective-nouns` | Public collection with all distinct expressions, source labels, search, sorting, and optional highlights |
-| `/browse` | Introduction and sample vocabulary alongside existing API-powered Browse |
+| `/browse` | API-powered React Browse page |
 | `/about` | Updated description and ordinary links to public resources |
 
-The sitemap contains only the six active canonical public URLs. It excludes `/random`,
+The sitemap contains the active canonical public URLs, including the collective noun categories. It excludes `/random`,
 query variants, Browse cursors, new-word feeds, private collections, shared album
 tokens, login, registration, settings, assistant linking, training, and admin pages.
 Their HTML shells carry `noindex`. Generated response-header rules reinforce this
@@ -76,7 +76,7 @@ without JavaScript retain normal browser behavior. This preserves the startup-on
 Random is the sole random-word tool, preserving refresh, undo, and the featured
 favorite returned for eligible users. Public navigation and the Rare Words
 “Surprise me” link lead to `/`. There is no separate Word Generator page or route.
-Initial HTML at `/` and `/random` retains sample vocabulary and public links.
+Random and Browse share the development and production React interface. The build adds titles, descriptions, Open Graph tags and canonicals without inserting sample words.
 
 ## Vocabulary selection and maintenance
 
@@ -106,9 +106,6 @@ initial HTML and fallback. Normal builds make no API calls. Refresh this snapsho
 explicitly after flag changes; see `docs/landing-selection-api.md` for the command,
 response contract, storage behavior, and offline handling. No bitmap assets, new
 dependencies, or tracking subsystem were added.
-
-`src/public-content/words.mjs` remains a small public snapshot for the Random and
-Browse initial-HTML samples, independent of the new landing selections.
 
 The database flags determine the Rare and Gothic selections. No public shared URL for that
 album was supplied, so no personal album was fetched, exposed, or made indexable.

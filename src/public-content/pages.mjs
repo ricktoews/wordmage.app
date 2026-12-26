@@ -5,10 +5,7 @@ const pages = {
     '/': {
         title: 'Random Words — Explore Unusual English Vocabulary | WordMage',
         description: 'Explore a fresh selection of unusual English words and their meanings. Refresh Random, browse the collection, or discover WordMage’s vocabulary guides.',
-        heading: 'Random',
-        intro: 'Explore a fresh selection of unusual English words and their meanings.',
-        note: 'A few words from the collection',
-        words: ['apricity', 'petrichor', 'velleity', 'sidereal']
+        appOnly: true
     },
     '/rare-words': {
         title: 'Rare English Words and Their Meanings | WordMage',
@@ -52,8 +49,7 @@ const pages = {
     '/browse': {
         title: 'Browse Unusual English Words and Meanings | WordMage',
         description: 'Browse WordMage’s unusual English vocabulary alphabetically. Jump to a starting letter, explore definitions, and discover words worth remembering.',
-        heading: 'Browse',
-        words: ['abderian', 'abditory', 'fugacious']
+        appOnly: true
     },
     '/about': {
         title: 'About WordMage — A Collection for Word Lovers',
@@ -98,4 +94,14 @@ function pageForPath(pathname) {
     return { ...pages['/404'], path: null };
 }
 
-export { origin, pages, appRoutes, pageForPath };
+function openGraph(page, canonical) {
+    return {
+        'og:type': 'website',
+        'og:site_name': 'WordMage',
+        'og:title': page.title,
+        'og:description': page.description,
+        'og:url': canonical ? origin + canonical : null
+    };
+}
+
+export { openGraph, origin, pages, appRoutes, pageForPath };

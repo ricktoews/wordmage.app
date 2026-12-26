@@ -6,7 +6,7 @@ Nothing has been deployed or submitted to Search Console by this work.
 
 - Review the public copy and Collective Nouns source-label presentation.
   The active canonical pages are `/`, `/rare-words`, `/gothic-vocabulary`, `/collective-nouns`, `/browse`,
-  and `/about`. `/random` remains a working alias canonicalized to `/`.
+  `/about`, and the collective noun category pages. `/random` remains a working alias canonicalized to `/`.
 - In Netlify, use the tracked `netlify.toml`: build command `npm run build`, publish
   directory `build`, functions directory `netlify/functions`. Do not deploy the
   `public` directory or run only `react-scripts build`, which omits static generation.
@@ -15,7 +15,7 @@ Nothing has been deployed or submitted to Search Console by this work.
 - Run the build and focused checks documented in `docs/seo-foundation.md`.
 - Check a Netlify deploy preview: HTML and response headers should say `noindex`,
   including after React navigation. Preview and branch-build sitemaps should have
-  no URLs. A production-context build must have the six canonical sitemap URLs.
+  no URLs. A production-context build must have the canonical public URLs, including each collective noun category.
 - Open each page on a narrow/mobile viewport. Check headings, readable word cards,
   navigation, Random refresh/undo, and popup behavior. Automated DOM checks do not
   substitute for this visual review.
