@@ -35,7 +35,7 @@ async function checkRoute(route, authenticated, bundle) {
                     : request.pathname === '/albums/42' ? { words: [{ id: 1, word: 'runtime-sample' }] }
                     : request.pathname === '/get-random-page-data' ? { words: [{ id: 1, word: 'runtime-sample', def: 'A simulated vocabulary entry.' }] }
                     : request.pathname === '/get-landing-page-words' ? { success: true, page: JSON.parse(options.body).page, words: snapshot[JSON.parse(options.body).page] }
-                    : request.pathname === '/get-words-page' ? { words: [{ id: 1, word: 'runtime-sample', def: 'Browse result' }], has_more: false, next_cursor: null }
+                    : request.pathname === '/vocabulary' ? [{ id: 1, word: 'runtime-sample', def: 'Browse result', source: 'test', examples: [] }]
                     : {};
                 return { ok: true, headers: { get: () => null }, json: async () => payload };
             };
@@ -62,8 +62,8 @@ async function checkRoute(route, authenticated, bundle) {
             }
             if (route === '/browse') {
                 await waitFor(() => doc.body.textContent.includes('runtime-sample'));
-                assert.equal(calls.filter(({ request }) => request.pathname === '/get-words-page').length, 1);
-                assert.ok(!calls.some(({ request }) => ['/get-words', '/vocabulary'].includes(request.pathname)));
+                assert.equal(calls.filter(({ request }) => request.pathname === '/vocabulary').length, 1);
+                assert.ok(!calls.some(({ request }) => ['/get-words', '/get-words-page'].includes(request.pathname)));
             }
             releaseIdentity();
             await waitFor(() => doc.querySelector('.reader-bookmark') && calls.some(({ request }) => request.pathname === '/albums/42'));

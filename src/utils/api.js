@@ -1,3 +1,4 @@
+import { invalidateVocabulary } from './vocabulary';
 //const base = 'https://words-rest.toewsweb.net';
 import { authFetch } from './auth';
 
@@ -66,6 +67,7 @@ async function removeInboxWords(wordIds) {
 	if (!response.ok) {
 		throw new Error(`Unable to remove inbox words (${response.status})`);
 	}
+	invalidateVocabulary();
 }
 
 export { getWordsPage, getRandomPageData, getInboxWords, markInboxWordsRead, removeInboxWords };
@@ -80,7 +82,11 @@ async function reviewWords(action, wordIds) {
 	return response.json();
 }
 
-export const acceptWords = wordIds => reviewWords('accept', wordIds);
+export async function acceptWords(wordIds) {
+	const result = await reviewWords('accept', wordIds);
+	if (result.accepted_count) invalidateVocabulary();
+	return result;
+}
 export const rejectWords = wordIds => reviewWords('reject', wordIds);
 
 export async function getNewWords({ limit = 50, offset = 0 } = {}) {
@@ -108,10 +114,4 @@ export async function getCollectiveNouns() {
     const response = await fetch(`${base}/collective-nouns`);
     if (!response.ok) throw new Error(`Unable to load collective nouns (${response.status})`);
     return response.json();
-}
-
-export async function getOrderedWords() {
-	const response = await authFetch(`${base}/get-words`);
-	if (!response.ok) throw new Error('Could not load earlier words');
-	return (await response.json()).wordPool;
 }

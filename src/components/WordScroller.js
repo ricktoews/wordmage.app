@@ -94,7 +94,6 @@ function WordScroller(props) {
 	}
 
 	const topRef = useRef(null);
-	const previousCount = useRef(props.preparedLanding ? props.earlierCount : 0);
 	const focusAnchor = props.focusAnchor;
 	useLayoutEffect(() => {
 		if (!focusAnchor?.current) return;
@@ -109,51 +108,18 @@ function WordScroller(props) {
 		wordItem,
 	}));
 
-	useLayoutEffect(() => {
-		if (props.listType !== 'browse') return;
-		// A cached jump can render the landing page and its preceding rows together.
-		const index = props.earlierCount - previousCount.current;
-		previousCount.current = props.earlierCount;
-		if (index > 0) {
-			// Preserve the visible position even when definitions have different heights.
-			const rows = scrollerRef.current.children;
-			window.scrollBy(0, rows[index + 1].offsetTop - rows[1].offsetTop);
-		}
-	}, [props.earlierCount, props.listType]);
-
 	useEffect(() => {
 		if (!props.onLoadPrevious) return;
+		let active = true;
 		const observer = new IntersectionObserver(entries => {
-			if (entries.some(entry => entry.isIntersecting)) {
+			if (active && entries.some(entry => entry.isIntersecting)) {
 				observer.disconnect();
 				props.onLoadPrevious();
 			}
-		}, { rootMargin: '800px 0px 0px 0px' });
+		}, { rootMargin: '300px 0px 0px 0px' });
 		observer.observe(topRef.current);
-		return () => observer.disconnect();
+		return () => { active = false; observer.disconnect(); };
 	}, [props.onLoadPrevious]);
-
-	const myObserverCallback = (entries) => {
-		entries.forEach((entry) => {
-			if (entry.isIntersecting) {
-				console.log('Sentinel intersecting, loading more items');
-				console.log('hasMore:', props.hasMore, 'isLoading:', props.isLoading, 'onLoadMore:', !!props.onLoadMore);
-				// Check if we're in browse mode with API pagination
-				if (props.hasMore !== undefined) {
-					// API pagination mode
-					if (props.hasMore && !props.isLoading && props.onLoadMore) {
-						console.log('Calling onLoadMore for API pagination');
-						props.onLoadMore();
-					} else {
-						console.log('Not loading: hasMore =', props.hasMore, 'isLoading =', props.isLoading);
-					}
-				} else {
-					// Local list mode
-					loadItems(10);
-				}
-			}
-		});
-	};
 
 	useEffect(() => {
 		visibleCountRef.current = visibleItems.length;
@@ -162,7 +128,7 @@ function WordScroller(props) {
 	useEffect(() => {
 		scrollerRef.current.startingNdx = props.startingNdx;
 		scrollerRef.current.pool = props.pool;
-		// In API pagination mode, don't use local pagination
+		// Browse supplies its own window of rows
 		if (props.hasMore === undefined) {
 			if (visibleCountRef.current > 0) {
 				syncVisibleItems(props.pool || []);
@@ -177,13 +143,20 @@ function WordScroller(props) {
 			console.error('sentinelRef is not set on mount');
 			return;
 		}
-		const observer = new IntersectionObserver(myObserverCallback, {
+		let active = true;
+		const observer = new IntersectionObserver(entries => {
+			if (!active || !entries.some(entry => entry.isIntersecting)) return;
+			if (props.hasMore === undefined) {
+				loadItems(10);
+			} else if (props.hasMore && !props.isLoading) {
+				props.onLoadMore?.();
+			}
+		}, {
 			rootMargin: '0px 0px 800px 0px' // Trigger 800px before sentinel enters viewport
 		});
 		observer.observe(sentinelRef.current);
-		console.log('Observer set up, watching sentinel with 800px bottom margin');
 		return () => {
-			console.log('Disconnecting observer');
+			active = false;
 			observer.disconnect();
 		};
 	}, [props.hasMore, props.isLoading, props.onLoadMore, props.pool]);

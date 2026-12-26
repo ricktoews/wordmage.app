@@ -1,4 +1,5 @@
 import React from 'react';
+import { preloadVocabulary } from './utils/vocabulary';
 import { migrateRemovedTheme } from './utils/themes';
 import { createRoot } from 'react-dom/client'; // Updated import
 import { BrowserRouter } from 'react-router-dom';
@@ -18,4 +19,5 @@ createRoot(document.getElementById('root')).render(
 	</React.StrictMode>
 );
 
+preloadVocabulary();
 reportWebVitals();

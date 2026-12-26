@@ -209,10 +209,10 @@ function App(props) {
     const accountRef = useRef(null);
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
     useEffect(() => {
-        // Browse positions a prepared jump before the first paint.
-        if (window.scrollY && !props.location.hash && !props.location.state?.browseJump) window.scrollTo(0, 0);
+        // Browse restores its own history entries and positions jumps before paint.
+        if (window.scrollY && !props.location.hash && !/^\/browse(?:\/|$)/.test(props.location.pathname)) window.scrollTo(0, 0);
         setAccountMenuOpen(false);
-    }, [props.location.pathname, props.location.hash, props.location.state?.browseJump]);
+    }, [props.location.pathname, props.location.hash]);
 
     const isMenuOpen = hamburgerClass.includes('hamburger-on');
 
