@@ -1,29 +1,47 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-.gitignore
-
-# dependencies
+# Dependencies
 /node_modules
 /.pnp
 .pnp.js
 
-# testing
+# Testing
 /coverage
 
-# production
+# Production
 /build
 
-# misc
+# Operating system
 .DS_Store
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
 
+# Local environment and credentials
+.env
+.env.local
+.env.*.local
+.openai_key
+
+# Package manager logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Local scripts
 /scripts
 
 # Local Netlify folder
 .netlify
+
+# Collective Noun Category original images
+/public/collective/*.png
+
+# Collective Noun original images
+/public/collective-illustrations/*.png
+
+# Local data and embedding experiments
+/data/
+/embeddings/
+
+# Local data exports
+/n8n.csv
+/words_captured.csv
+
+# Local source archives
+/wordmage-ui.tar.gz
