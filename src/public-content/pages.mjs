@@ -76,7 +76,7 @@ categories.forEach(category => {
 });
 
 const appRoutes = [
-    '/mock', '/albums', '/albums/:id', '/shared/albums/:token', '/history', '/new-words',
+    '/mock', '/albums', '/albums/:id', '/shared/albums/:token', '/history', '/new-words', '/explore',
     '/inbox', '/connect-assistant', '/settings', '/login', '/register',
     '/what-to-train', '/training-room', '/unscramble', '/unscramble/:word',
     '/browse/:start'

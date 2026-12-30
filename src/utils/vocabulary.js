@@ -5,6 +5,7 @@ let snapshot = null;
 let pending = null;
 let checkedAt = 0;
 let generation = 0;
+let revision = 0;
 const listeners = new Set();
 
 export const normalizeWord = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -19,7 +20,7 @@ function indexWords(words, etag) {
         if (!initial.has(key[0])) initial.set(key[0], index);
         return key;
     });
-    return { words, keys, byId, initial, etag };
+    return { words, keys, byId, initial, etag, revision: ++revision };
 }
 
 export function readVocabulary() {

@@ -115,3 +115,18 @@ export async function getCollectiveNouns() {
     if (!response.ok) throw new Error(`Unable to load collective nouns (${response.status})`);
     return response.json();
 }
+
+export async function getSemanticGraph(id, limit, signal) {
+	if (!Number.isInteger(id) || id < 1 || id > 2147483647 ||
+		!Number.isInteger(limit) || limit < 1 || limit > 50) {
+		throw Object.assign(new Error('Invalid neighborhood parameters'), { status: 400 });
+	}
+	const response = await authFetch(base + '/semantic-graph/' + id + '?limit=' + limit, {
+		headers: { Accept: 'application/json' }, signal
+	});
+	if (!response.ok) throw Object.assign(new Error('Neighborhood unavailable'), { status: response.status });
+	const { graph } = await response.json();
+	if (graph?.center_id !== id || !graph.snapshot || !graph.eligibility ||
+		graph.nodes?.[0]?.id !== id || !Array.isArray(graph.edges)) throw new Error('Invalid neighborhood');
+	return graph;
+}

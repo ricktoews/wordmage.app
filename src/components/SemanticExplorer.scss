@@ -1,0 +1,66 @@
+body .App.reader-layout .semantic {
+    width: min(1500px, 94%);
+    margin: 0 auto;
+    text-align: left;
+    color: var(--text);
+    h1, h2 { margin: 0 auto 0 0; font: 400 26px Georgia, serif; color: var(--heading); }
+    button, input, select, summary {
+        background: transparent;
+        border: none;
+        color: var(--accent);
+        font: inherit;
+        cursor: pointer;
+        min-height: 40px;
+        padding: 4px 9px;
+    }
+    button:hover, button[aria-pressed=true] { background: var(--hover-bg); }
+    button:disabled { opacity: .45; cursor: default; }
+    input, select, .suggestions, .zoom, .hint {
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--divider);
+        border-radius: 8px;
+    }
+    input { width: 100%; cursor: text; }
+    .semantic-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 14px 0; }
+    form { position: relative; width: 240px; }
+    .suggestions {
+        position: absolute; z-index: 10; width: 100%; padding: 6px; max-height: 45vh; overflow: auto;
+        button { display: block; width: 100%; text-align: left; }
+    }
+    .start { margin: 14vh auto 6vh; text-align: center; h2 { margin-bottom: 18px; } }
+    .semantic-body { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; }
+    .sky { position: relative; height: max(420px, calc(100dvh - var(--head) - 110px)); }
+    .sky svg { width: 100%; height: 100%; touch-action: none; user-select: none; cursor: grab; }
+    [data-node] { cursor: pointer; }
+    text { fill: var(--headword); font-family: Georgia, serif; paint-order: stroke; stroke: var(--page-bg); stroke-width: 5px; stroke-linejoin: round; }
+    @media (prefers-reduced-motion: no-preference) {
+        .sky text { transition: opacity 140ms ease; }
+        .sky circle { transition: fill 250ms ease, opacity 200ms ease; }
+        .sky line { transition: stroke 300ms ease, stroke-width 300ms ease; }
+    }
+    .zoom { position: absolute; bottom: 0; left: 0; button { min-width: 42px; } }
+    .hint { position: absolute; bottom: 0; right: 0; max-width: 60%; pointer-events: none; padding: 10px; }
+    aside { padding-top: 12px; min-width: 0; }
+    small, li::marker { color: var(--muted); }
+    .reader-grid .word-list-scroller { grid-template-columns: minmax(0, 1fr); }
+    details { margin-top: 12px; }
+    .ranked { max-height: 49vh; overflow: auto; padding: 4px; }
+    ol, ul { margin: 0; }
+    li small { display: block; }
+    @media (max-width: 800px) {
+        .semantic-body { display: block; }
+        .sky { height: max(320px, 49dvh); }
+
+        form { flex: 1; min-width: 140px; }
+        .semantic-tools { font-size: 14px; gap: 4px; input { font-size: 16px; } }
+        .ranked { max-height: 32vh; }
+        .semantic-history { order: -1; margin-left: auto; }
+        h1 { order: -2; width: auto; font-size: 20px; }
+        .semantic-tools:has(.semantic-history) form { flex-basis: 55%; }
+        .semantic-history button { padding-inline: 5px; }
+    }
+}
+
+// Keep the graph stationary while a replacement neighborhood is in flight.
+.semantic-loading { position: absolute; left: 3%; font-size: 14px; color: var(--muted); }

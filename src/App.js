@@ -1,6 +1,6 @@
 import { appRoutes } from './public-content/pages.mjs';
 import ThemeProvider from './components/ThemeProvider';
-import { useEffect, useState, useRef, useContext, useMemo, useCallback } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef, useContext, useMemo, useCallback } from 'react';
 import { Switch, Route, Redirect, matchPath, withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -81,6 +81,7 @@ const CONTEXTUAL_HELP_HINTS = [
     }
 ];
 
+const SemanticExplorer = lazy(() => import('./components/SemanticExplorer'));
 const workspaceRoutes = appRoutes.filter(path => !path.startsWith('/browse') && !path.startsWith('/shared/'));
 
 function App(props) {
@@ -422,6 +423,7 @@ function App(props) {
                             ['/albums', 'Albums', '▱', navToAlbums]
                         ] : []),
                         [null, 'discovery'],
+                        ['/explore', 'Semantic Explorer', '✧', () => props.history.push('/explore')],
                         ['/rare-words', 'Rare Words', 'Aa'],
                         ['/gothic-vocabulary', 'Gothic', '☾'],
                         ['/collective-nouns', 'Collective Nouns', '⋮'],
@@ -553,6 +555,11 @@ function App(props) {
                             setMastheadShareConfig={setMastheadShareConfig}
                         />)} />
                         <Route exact path="/history" render={props => (<History />)} />
+                        <Route exact path="/explore" render={({ location }) => (
+                            <Suspense fallback={<p role="status">Loading explorer…</p>}>
+                                <SemanticExplorer key={activeUserId + location.search} start={new URLSearchParams(location.search).get('word')} />
+                            </Suspense>
+                        )} />
                         <Route exact path="/new-words" render={() => <NewWords onAIExplain={handleAIExplain} />} />
                         <Route exact path="/inbox" render={() => isAdmin ? (
                             <Inbox words={inboxWords} isLoading={inboxLoading} error={inboxError} onAIExplain={handleAIExplain} onMarkedRead={handleInboxMarkedRead} onWordsRefreshed={setInboxWords} />

@@ -358,6 +358,11 @@ function WordEntry(props) {
 								}}>
 								<SparklesIcon />Ask AI
 							</button>
+							{listType !== 'explore' && props.history && wordObj.id && <button type="button"
+								onClick={() => {
+									closeDialog();
+									props.history.push('/explore?word=' + wordObj.id);
+								}}>Explore related words</button>}
 							<WordCardMenu {...props} popupAlbums={props.popupAlbums && ((word, rows) => {
 								setExpanded(false);
 								props.popupAlbums(word, rows);
