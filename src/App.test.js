@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ALBUM_THEMES } from './utils/themes';
 import App from './App';
 
 test('the main navigation opens and closes from Settings', () => {
@@ -18,20 +19,42 @@ test('an empty training room links to practice setup', () => {
   expect(screen.getByPlaceholderText('Enter word')).toBeInTheDocument();
 });
 
+test('Settings previews the same Random sample as the theme changes without live actions', () => {
+  render(<MemoryRouter initialEntries={['/settings']}><App /></MemoryRouter>);
+  try {
+    const preview = screen.getByRole('region', { name: 'Random page preview' });
+    expect(screen.getByRole('radiogroup').nextElementSibling).toBe(preview);
+    expect(preview).toHaveTextContent('Featured favorite');
+    expect(preview).toHaveTextContent('Preview');
+    expect(preview.querySelector('button, a')).toBeNull();
+    const sample = preview.textContent;
+    fireEvent.click(screen.getByRole('radio', { name: 'Sage' }));
+    expect(preview.closest('[data-theme]')).toHaveAttribute('data-theme', 'sage');
+    expect(preview.textContent).toBe(sample);
+  } finally {
+    localStorage.removeItem('wordmage.albumTheme');
+  }
+});
+
 test('the picker updates the body palette for portals and persists across mounts', () => {
   const settings = <MemoryRouter initialEntries={['/settings']}><App /></MemoryRouter>;
-  const { unmount } = render(settings);
+  let view = render(settings);
+  expect(document.body).toHaveAttribute('data-theme', 'classic');
   try {
-    for (const theme of ['paper', 'ink', 'classic', 'fogbound']) {
+    for (const theme of ALBUM_THEMES) {
       const swatch = document.querySelector(`.theme-swatch[data-theme="${theme}"]`);
-      fireEvent.click(swatch.closest('button'));
+      const button = swatch.closest('button');
+      expect(button).toHaveAccessibleName();
+      fireEvent.click(button);
+      expect(button).toHaveAttribute('aria-checked', 'true');
       expect(document.body).toHaveAttribute('data-theme', theme);
       expect(localStorage.getItem('wordmage.albumTheme')).toBe(theme);
+
+      view.unmount();
+      expect(document.body).not.toHaveAttribute('data-theme');
+      view = render(settings);
+      expect(document.body).toHaveAttribute('data-theme', theme);
     }
-    unmount();
-    expect(document.body).not.toHaveAttribute('data-theme');
-    render(settings);
-    expect(document.body).toHaveAttribute('data-theme', 'fogbound');
 
     localStorage.setItem('wordmage.albumTheme', 'ink');
     fireEvent(window, new StorageEvent('storage', { key: 'wordmage.albumTheme' }));

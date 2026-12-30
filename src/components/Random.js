@@ -1,3 +1,4 @@
+import { FeaturedFavorite } from './ReaderSamples';
 import { useState, useEffect, useRef } from 'react';
 import { withRouter } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -153,17 +154,7 @@ function Random(props) {
 				</div>
 			</div>
 
-			{featuredWord && (
-				<aside className="reader-featured" aria-labelledby="featured-title">
-					<h2 id="featured-title">
-						<svg width="13" height="16" viewBox="0 0 14 17" aria-hidden="true">
-							<path fill="currentColor" d="M1 1h12v15l-6-4-6 4Z" />
-						</svg>
-						Featured favorite
-					</h2>
-					<strong>{featuredWord.word}</strong>. {featuredWord.def || featuredWord.definition}
-				</aside>
-			)}
+			{featuredWord && <FeaturedFavorite featuredWord={featuredWord} />}
 
 			{randomWords.length > 0 ? (
 				<WordScroller pool={randomWords} listType="random" hasMore={false} onAIExplain={props.onAIExplain} />

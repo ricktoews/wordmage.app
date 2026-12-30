@@ -1,3 +1,4 @@
+import { Bookmark } from './ReaderSamples';
 import { WordMageContext } from '../WordMageContext';
 import { setAlbumLock } from '../utils/albumLocks';
 import { Fragment, useContext, useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -9,14 +10,6 @@ import { authFetch } from '../utils/auth';
 import WordsInterface from '../utils/words-interface';
 import DetailHeading from './DetailHeading';
 import WordCardMenu from './WordCardMenu';
-
-function Bookmark({ saved }) {
-	return (
-		<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-			<path d="M5 3h14v18l-7-5-7 5Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.6" fill={saved ? 'currentColor' : 'none'} />
-		</svg>
-	);
-}
 
 function AlbumLock({ wordObj, albumId, onWordLockToggle, disabled }) {
 	const [pending, setPending] = useState(false);

@@ -1,3 +1,4 @@
+import ThemePreview from './components/ThemePreview';
 import { ALBUM_THEMES, selectTheme } from './utils/themes';
 import { ThemeContext } from './components/ThemeProvider';
 import { useEffect, useRef, useState, useContext } from 'react';
@@ -14,6 +15,14 @@ const ALBUM_THEME_LABELS = {
 	paper: 'Parchment',
 	ink: 'Nocturne',
 	fogbound: 'Fogbound',
+	bodley: 'Bodley',
+	bordeaux: 'Bordeaux',
+	obsidian: 'Obsidian',
+	grimoire: 'Grimoire',
+	vellum: 'Vellum',
+	porcelain: 'Porcelain',
+	sage: 'Sage',
+	folio: 'Folio',
 };
 
 function Profile(props) {
@@ -216,6 +225,7 @@ function Profile(props) {
 							</button>
 						))}
 					</div>
+					<ThemePreview />
 				</div>
 
 				<div className="downloads-section">

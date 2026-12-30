@@ -1,5 +1,9 @@
-export const ALBUM_THEMES = ['classic', 'paper', 'ink', 'fogbound'];
-export const REMOVED_THEMES = ['arcane', 'eldritch', 'obsidian'];
+export const ALBUM_THEMES = [
+    'classic', 'paper', 'ink', 'fogbound',
+    'bodley', 'bordeaux', 'obsidian', 'grimoire',
+    'vellum', 'porcelain', 'sage', 'folio',
+];
+export const REMOVED_THEMES = ['arcane', 'eldritch'];
 const preference = 'wordmage.albumTheme';
 const changed = 'wordmage:albumThemeChanged';
 
