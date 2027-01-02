@@ -95,7 +95,7 @@ function App(props) {
     const [mastheadShareConfig, setMastheadShareConfig] = useState(null);
 
     // Set up Context for app. WordMageContext.Provider will wrap everything.
-    const [contextValue, setContextValue] = useState({ targetEl: null });
+    const [contextValue, setContextValue] = useState({});
     const [authUser, setAuthUser] = useState(null);
     const [startup, setStartup] = useState(props.entryPath === undefined ? 'ready' : 'identity');
     const identityPending = startup === 'identity';
@@ -220,26 +220,21 @@ function App(props) {
         return () => document.removeEventListener('keydown', handleEscape);
     }, [isMenuOpen]);
 
-    const handleDocumentClicked = e => {
-        // Check if clicked outside hambuger menu.
-        var el = e.target;
-        if (!el.closest?.('.hamburger-icon')) {
-            if (!hamburgerRef.current?.contains(el)) {
+    useEffect(() => {
+        // A capture-phase context update can restore controlled checkboxes
+        // before React processes their native click.
+        if (!isMenuOpen && !accountMenuOpen) return;
+        function dismissMenus({ target }) {
+            if (isMenuOpen && !target.closest?.('.hamburger-icon') && !hamburgerRef.current?.contains(target)) {
                 setHamburgerClass('hamburger-nav');
             }
-        }
-        // Close account menu if clicking outside it
-        try {
-            if (accountRef.current && !accountRef.current.contains(el)) {
+            if (accountMenuOpen && accountRef.current && !accountRef.current.contains(target)) {
                 setAccountMenuOpen(false);
             }
-        } catch (e) { }
-        setContextValue({ ...contextValue, targetEl: el });
-    }
-
-    useEffect(() => {
-        document.addEventListener('click', handleDocumentClicked, true);
-    }, []);
+        }
+        document.addEventListener('click', dismissMenus, true);
+        return () => document.removeEventListener('click', dismissMenus, true);
+    }, [isMenuOpen, accountMenuOpen]);
 
     const navToRandom = () => {
         var history = props.history;

@@ -51,6 +51,9 @@ test('provider links copy on click without putting the prompt in the URL, includ
     const agent = jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone Mobile');
     try {
         open();
+        fireEvent.click(screen.getByText('Etymology'));
+        fireEvent.click(topic('Usage examples'));
+        expect(topic('Etymology')).toBeChecked();
         for (const [name, href] of [['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/'], ['Claude', 'https://claude.ai/']]) {
             const link = screen.getByRole('link', { name: 'Copy prompt and open ' + name });
             expect(link).toHaveAttribute('target', '_blank');
@@ -59,8 +62,13 @@ test('provider links copy on click without putting the prompt in the URL, includ
             fireEvent.click(link);
             await screen.findByText('Prompt copied. Paste it into ' + name + '.');
         }
-        expect(copyTextToClipboard).toHaveBeenCalledTimes(3);
-        expect(topic('Usage examples')).toBeChecked();
+        copy();
+        await screen.findByText('Prompt copied.');
+        expect(copyTextToClipboard).toHaveBeenCalledTimes(4);
+        for (const [prompt] of copyTextToClipboard.mock.calls) {
+            expect(prompt).toContain('Trace the roots');
+            expect(prompt).not.toContain('example sentences');
+        }
     } finally {
         agent.mockRestore();
     }

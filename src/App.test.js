@@ -1,3 +1,5 @@
+import { Profiler } from 'react';
+import PopupWordPrompt from './components/PopupWordPrompt';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ALBUM_THEMES } from './utils/themes';
@@ -62,4 +64,19 @@ test('the picker updates the body palette for portals and persists across mounts
   } finally {
     localStorage.removeItem('wordmage.albumTheme');
   }
+});
+
+
+test('prompt clicks outside the app root do not rerender the app during capture', () => {
+  const commit = jest.fn();
+  render(<Profiler id="app" onRender={commit}>
+    <MemoryRouter initialEntries={['/settings']}><App /></MemoryRouter>
+  </Profiler>);
+  // Word dialogs are portaled to the body, outside the app's DOM tree.
+  render(<PopupWordPrompt wordObj={{ word: 'susurrus' }} />);
+  commit.mockClear();
+  fireEvent.click(screen.getByText('Etymology'));
+  expect(screen.getByRole('checkbox', { name: 'Etymology' })).toBeChecked();
+  expect(commit).not.toHaveBeenCalled();
+  localStorage.removeItem('wordmage.promptTopics.v1');
 });
