@@ -87,3 +87,38 @@ test('rejects invalid parameters before fetching', async () => {
     await expect(getSemanticGraph(1, 51)).rejects.toMatchObject({ status: 400 });
     expect(authFetch).not.toHaveBeenCalled();
 });
+
+test('mobile sheets preserve the map, select a neighbor and dismiss on search', async () => {
+    const previous = window.matchMedia;
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    try {
+        authFetch.mockResolvedValueOnce(ok(graph)).mockResolvedValueOnce(ok(expansion));
+        const { container } = render(<SemanticExplorer start="1" />);
+        const map = await screen.findByText('3 nodes');
+        for (const dialog of container.querySelectorAll('dialog')) {
+            dialog.showModal = () => dialog.setAttribute('open', '');
+            dialog.close = () => dialog.removeAttribute('open');
+        }
+        const button = name => screen.getByRole('button', { name });
+        expect(button('Back')).toBeDisabled();
+        fireEvent.click(button('Related words (2)'));
+        fireEvent.focus(button('fuscous'));
+        expect(button('fuscous')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('fuscous definition')).toBeInTheDocument();
+        fireEvent.click(button('Close Neighbors of caliginous'));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.getByText('3 nodes')).toBe(map);
+        fireEvent.click(button('Explorer controls'));
+        expect(button('Zoom in')).toBeEnabled();
+        expect(button('Zoom out')).toBeEnabled();
+        expect(button('Fit graph')).toBeEnabled();
+        fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nub' } });
+        fireEvent.click(button('nubilous'));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        await screen.findByText('nubilous definition');
+        fireEvent.click(button('Back'));
+        expect(screen.getByText('fuscous definition')).toBeInTheDocument();
+    } finally {
+        window.matchMedia = previous;
+    }
+});

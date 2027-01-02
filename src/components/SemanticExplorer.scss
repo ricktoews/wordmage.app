@@ -49,18 +49,81 @@ body .App.reader-layout .semantic {
     ol, ul { margin: 0; }
     li small { display: block; }
     @media (max-width: 800px) {
-        .semantic-body { display: block; }
-        .sky { height: max(320px, 49dvh); }
-
-        form { flex: 1; min-width: 140px; }
-        .semantic-tools { font-size: 14px; gap: 4px; input { font-size: 16px; } }
-        .ranked { max-height: 32vh; }
-        .semantic-history { order: -1; margin-left: auto; }
-        h1 { order: -2; width: auto; font-size: 20px; }
-        .semantic-tools:has(.semantic-history) form { flex-basis: 55%; }
-        .semantic-history button { padding-inline: 5px; }
+        --dock: calc(54px + env(safe-area-inset-bottom, 0px));
+        --masthead: 100px;
+        @media (min-width: 761px) { --masthead: var(--head); }
+        button, select, input { min-height: 44px; min-width: 44px; }
+        .semantic-tools { gap: 0; padding: 2px 0; }
+        h1, h2 { font-size: clamp(17px, 5.3vw, 21px); overflow-wrap: anywhere; }
+        .semantic-history { display: flex; order: -1; }
+        h1 { order: -2; }
+        .semantic-body { display: block; padding-bottom: var(--dock); }
+        // Keep the camera stable across selections, including three lines of definition.
+        .sky { height: max(230px, calc(100dvh - var(--masthead) - var(--dock) - 48px - 138px)); }
+        .sky svg { display: block; }
+        aside {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            padding-top: 0;
+            > small { margin-right: auto; line-height: 44px; }
+            > .reader-grid { order: 1; width: 100%; min-width: 0; z-index: 0; }
+        }
+        .reader-grid .word-list-scroller .reader-entry {
+            padding-block: 6px;
+            span {
+                display: -webkit-box;
+                -webkit-line-clamp: 3;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+        }
+        .related-toggle, .explorer-sheet {
+            position: fixed;
+            inset: auto 0 0;
+            box-sizing: border-box;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 100%;
+            border: 1px solid var(--divider);
+            border-radius: 16px 16px 0 0;
+            background: var(--surface);
+            padding: 0 0 env(safe-area-inset-bottom, 0px);
+        }
+        .related-toggle {
+            z-index: 4;
+            height: var(--dock);
+            &:hover { background: var(--surface-raised); }
+            &::before {
+                content: "";
+                display: block;
+                width: 36px;
+                height: 4px;
+                border-radius: 4px;
+                margin: 0 auto 6px;
+                background: var(--muted);
+            }
+        }
+        .explorer-sheet {
+            color: var(--text);
+            max-height: 80dvh;
+            overscroll-behavior: contain;
+            &::backdrop { background: var(--scrim); }
+            > div { display: flow-root; padding: 4px 5% 12px; }
+            form { width: 100%; margin: 6px 0 10px; }
+            input, .suggestions { box-sizing: border-box; font-size: 16px; }
+            .suggestions { position: static; max-height: 30dvh; }
+            select { margin-left: 6px; }
+            .sheet-zoom { float: right; }
+            .sheet-heading { display: flex; align-items: center; }
+            .ranked { max-height: 56dvh; overscroll-behavior: contain; overflow-wrap: anywhere; }
+            .ranked button { max-width: 100%; text-align: left; }
+            .ranked [aria-pressed=true] { font-weight: bold; }
+        }
     }
 }
+
+body:has(.explorer-sheet[open]) { overflow: hidden; }
 
 // Keep the graph stationary while a replacement neighborhood is in flight.
 .semantic-loading { position: absolute; left: 3%; font-size: 14px; color: var(--muted); }

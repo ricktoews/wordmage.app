@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faArrowLeft, faArrowRotateLeft, faList, faSliders, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Link } from 'react-router-dom';
 import { getSemanticGraph } from '../utils/api';
 import { loadVocabulary, normalizeWord, readVocabulary, subscribeVocabulary } from '../utils/vocabulary';
@@ -29,6 +31,21 @@ export default function SemanticExplorer({ start }) {
     return <Explorer key={vocabulary.revision} vocabulary={vocabulary} start={start} />;
 }
 
+function Sheet({ dialog, title, children }) {
+    return <dialog ref={dialog} className="explorer-sheet" aria-label={title}
+        onClick={event => { if (event.target === event.currentTarget) dialog.current.close(); }}>
+        <div>
+            <div className="sheet-heading">
+                <h2>{title}</h2>
+                <button aria-label={'Close ' + title} onClick={() => dialog.current.close()}>
+                    <FontAwesomeIcon icon={faXmark} />
+                </button>
+            </div>
+            {children}
+        </div>
+    </dialog>;
+}
+
 function Explorer({ vocabulary, start }) {
     const [graph, setGraph] = useState(null);
     const [selected, select] = useState(null);
@@ -42,6 +59,15 @@ function Explorer({ vocabulary, start }) {
     const pending = useRef(null);
     const timer = useRef();
     const map = useRef();
+    const controls = useRef();
+    const related = useRef();
+    const [media] = useState(() => window.matchMedia?.('(max-width: 800px)'));
+    const [mobile, setMobile] = useState(!!media?.matches);
+    useEffect(() => {
+        const update = () => setMobile(media.matches);
+        media?.addEventListener('change', update);
+        return () => media?.removeEventListener('change', update);
+    }, [media]);
     const lookup = id => vocabulary.words[vocabulary.byId.get(String(id))];
     const word = graph?.nodes.get(selected) || lookup(selected);
     const center = graph?.nodes.get(graph.center);
@@ -122,6 +148,7 @@ function Explorer({ vocabulary, start }) {
     }
 
     function choose(id) {
+        controls.current?.close();
         setQuery('');
         if (blocked.has(id)) {
             cancel();
@@ -138,31 +165,61 @@ function Explorer({ vocabulary, start }) {
 
     function wordButton(id) {
         return <button aria-pressed={id === selected} onFocus={() => select(id)}
-            onClick={() => { select(id); map.current.focusWord(id); }}>{graph.nodes.get(id).word}</button>;
+            onClick={() => { select(id); map.current.focusWord(id); related.current?.close(); }}>{graph.nodes.get(id).word}</button>;
     }
+
+    const filters = <>
+        <form role="search" onSubmit={event => {
+            event.preventDefault();
+            if (matches.length) choose(Number(matches[0].id));
+        }} onKeyDown={event => { if (event.key === 'Escape') setQuery(''); }}>
+            <input aria-label="Find a starting word" placeholder="Find a word…" type="search"
+                value={query} onChange={event => setQuery(event.target.value)} />
+            {term && <div className="suggestions">
+                {matches.length ? matches.map(item => <button type="button" key={item.id}
+                    onClick={() => choose(Number(item.id))}>{item.word}</button>) : 'No matching words'}
+            </div>}
+        </form>
+        <label>Neighbors <select aria-label="Neighbors" value={limit} disabled={busy} onChange={event => {
+            const size = Number(event.target.value);
+            if (graph) request(graph.center, 'resize', size);
+            else setLimit(size);
+        }}>{Array.from({ length: 50 }, (_, i) => <option key={i}>{i + 1}</option>)}</select></label>
+    </>;
+    const list = graph && (
+        <div className="ranked">
+            Center {wordButton(graph.center)}
+            <ol>{ranked.map(edge => <li key={edge.target} value={edge.forward_rank}>
+                {wordButton(edge.target)}
+            </li>)}</ol>
+            {!!extra.length && <><small>From expansions</small>
+                <ul>{extra.map(id => <li key={id}>{wordButton(id)}</li>)}</ul></>}
+        </div>
+    );
 
     return <main className="semantic">
         <div className="semantic-tools">
             <h1>Semantic Explorer</h1>
-            <form role="search" onSubmit={event => {
-                event.preventDefault();
-                if (matches.length) choose(Number(matches[0].id));
-            }} onKeyDown={event => { if (event.key === 'Escape') setQuery(''); }}>
-                <input aria-label="Find a starting word" placeholder="Find a word…" type="search"
-                    value={query} onChange={event => setQuery(event.target.value)} />
-                {term && <div className="suggestions">
-                    {matches.length ? matches.map(item => <button type="button" key={item.id}
-                        onClick={() => choose(Number(item.id))}>{item.word}</button>) : 'No matching words'}
-                </div>}
-            </form>
-            <label>Neighbors <select aria-label="Neighbors" value={limit} disabled={busy} onChange={event => {
-                const size = Number(event.target.value);
-                if (graph) request(graph.center, 'resize', size);
-                else setLimit(size);
-            }}>{Array.from({ length: 50 }, (_, i) => <option key={i}>{i + 1}</option>)}</select></label>
+            {mobile ? <>
+                <button aria-label="Explorer controls" aria-haspopup="dialog" onClick={() => controls.current.showModal()}>
+                    <FontAwesomeIcon icon={faSliders} />
+                </button>
+                <Sheet dialog={controls} title="Explorer controls">
+                    {filters}
+                    {graph && <div className="sheet-zoom">
+                        <button aria-label="Zoom out" onClick={() => map.current.zoomBy(.8)}>−</button>
+                        <button aria-label="Zoom in" onClick={() => map.current.zoomBy(1.25)}>+</button>
+                        <button onClick={() => map.current.fit()}>Fit graph</button>
+                    </div>}
+                </Sheet>
+            </> : filters}
             {graph && <div className="semantic-history">
-                <button disabled={!past.length} onClick={back}>← Back</button>
-                <button onClick={() => request(origin, 'reset', 10)}>Reset</button>
+                <button aria-label="Back" disabled={!past.length} onClick={back}>
+                    {mobile ? <FontAwesomeIcon icon={faArrowLeft} /> : '← Back'}
+                </button>
+                <button aria-label="Reset" onClick={() => request(origin, 'reset', 10)}>
+                    {mobile ? <FontAwesomeIcon icon={faArrowRotateLeft} /> : 'Reset'}
+                </button>
             </div>}
         </div>
         {busy && <div role="status" className={graph ? 'semantic-loading' : undefined}>Finding related words…</div>}
@@ -177,26 +234,24 @@ function Explorer({ vocabulary, start }) {
                 .map(item => <button key={item.id} onClick={() => choose(Number(item.id))}>{item.word}</button>)}
         </section>}
         <div className="semantic-body">
-            {graph && <SemanticMap ref={map} graph={graph} selected={selected} select={select} />}
+            {graph && <SemanticMap ref={map} graph={graph} selected={selected} select={select} mobile={mobile} />}
             {word && <aside>
-                <small>Selected word · Tap for details</small>
+                <small>{mobile ? 'Selected word' : 'Selected word · Tap for details'}</small>
                 <WordScroller key={selected} listType="explore" pool={[{ ...lookup(selected), ...word,
                     def: word.definition ?? word.def }]} startingNdx={0} />
                 {blocked.has(selected) ? (failure?.status !== 409 && <p>{messages[409]}</p>) : <>
                     {selected !== graph?.center && <button disabled={busy} onClick={() => request(selected)}>Recenter</button>}
                     {!graph?.ranks.has(selected) && <button disabled={busy} onClick={() => request(selected, 'expand')}>Expand</button>}
                 </>}
-                {graph && <details open>
+                {graph && (mobile ? <>
+                    <button className="related-toggle" aria-haspopup="dialog" onClick={() => related.current.showModal()}>
+                        <FontAwesomeIcon icon={faList} /> Related words ({graph.nodes.size - 1})
+                    </button>
+                    <Sheet dialog={related} title={'Neighbors of ' + center.word}>{list}</Sheet>
+                </> : <details open>
                     <summary>Neighbors of {center.word}</summary>
-                    <div className="ranked">
-                        Center {wordButton(graph.center)}
-                        <ol>{ranked.map(edge => <li key={edge.target} value={edge.forward_rank}>
-                            {wordButton(edge.target)}
-                        </li>)}</ol>
-                        {!!extra.length && <><small>From expansions</small>
-                            <ul>{extra.map(id => <li key={id}>{wordButton(id)}</li>)}</ul></>}
-                    </div>
-                </details>}
+                    {list}
+                </details>)}
             </aside>}
         </div>
     </main>;

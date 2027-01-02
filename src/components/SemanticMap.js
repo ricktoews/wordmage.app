@@ -8,7 +8,7 @@ function distance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-export default forwardRef(function SemanticMap({ graph, selected, select }, ref) {
+export default forwardRef(function SemanticMap({ graph, selected, select, mobile }, ref) {
     const svg = useRef();
     const positions = useRef(new Map());
     const visibleEdges = useRef(new Map());
@@ -89,6 +89,7 @@ export default forwardRef(function SemanticMap({ graph, selected, select }, ref)
     }, [graph, fittedView]);
 
     useImperativeHandle(ref, () => ({
+        fit, zoomBy,
         focusWord(id) {
             manualView.current = true;
             const point = positions.current.get(id);
@@ -97,6 +98,10 @@ export default forwardRef(function SemanticMap({ graph, selected, select }, ref)
             setView({ x: width / 2 - point.x * k, y: height / 2 - point.y * k, k });
         }
     }));
+
+    function zoomBy(factor) {
+        zoom(factor, { x: svg.current.clientWidth / 2, y: svg.current.clientHeight / 2 });
+    }
 
     function zoom(factor, anchor, destination = anchor) {
         manualView.current = true;
@@ -206,11 +211,10 @@ export default forwardRef(function SemanticMap({ graph, selected, select }, ref)
             </g>
         </svg>
         {tooltip && <div className="hint"><strong>{tooltip.word}</strong> {tooltip.definition}</div>}
-        <div className="zoom">
+        {!mobile && <div className="zoom">
             {[['−', .8, 'Zoom out'], ['+', 1.25, 'Zoom in']].map(([title, factor, name]) =>
-                <button key={name} aria-label={name} onClick={() => zoom(factor,
-                    { x: svg.current.clientWidth / 2, y: svg.current.clientHeight / 2 })}>{title}</button>)}
+                <button key={name} aria-label={name} onClick={() => zoomBy(factor)}>{title}</button>)}
             <button onClick={fit}>Fit</button>
-        </div>
+        </div>}
     </div>;
 });
